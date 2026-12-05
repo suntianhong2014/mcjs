@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Agnes 模型切换调用</title>
+<title>Agnes 免费模型切换器</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: system-ui, -apple-system, sans-serif; background: #0f0f0f; color: #e0e0e0; height: 100vh; display: flex; flex-direction: column; }
@@ -38,8 +38,8 @@
 <header>
   <label>模型：</label>
   <select id="modelSelect">
-    <option value="agnes-3.0-flash">agnes-3.0-flash（Agent·旗舰）</option>
-    <option value="agnes-2.5-flash">agnes-2.5-flash（通用）</option>
+    <option value="agnes-3.0-flash">agnes-3.0-flash（Agent·旗舰·免费）</option>
+    <option value="agnes-2.5-flash">agnes-2.5-flash（通用·免费）</option>
   </select>
   <button onclick="clearChat()">清空对话</button>
 </header>
@@ -68,6 +68,23 @@ const inputEl = document.getElementById('input');
 const sendBtn = document.getElementById('sendBtn');
 const modelSelect = document.getElementById('modelSelect');
 
+function copyText(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  let ok = false;
+  try {
+    ok = document.execCommand('copy');
+  } catch (e) {
+    ok = false;
+  }
+  document.body.removeChild(ta);
+  return ok;
+}
+
 function renderContent(container, text) {
   container.innerHTML = '';
   const parts = text.split(/(```[\s\S]*?```)/g);
@@ -88,11 +105,15 @@ function renderContent(container, text) {
       `;
       block.querySelector('code').textContent = code;
       block.querySelector('.copy-btn').addEventListener('click', function () {
-        navigator.clipboard.writeText(code).then(() => {
-          this.textContent = '已复制';
-          this.classList.add('copied');
-          setTimeout(() => { this.textContent = '复制'; this.classList.remove('copied'); }, 1500);
-        });
+        const btn = this;
+        const ok = copyText(code);
+        if (ok) {
+          btn.textContent = '已复制';
+          btn.classList.add('copied');
+        } else {
+          btn.textContent = '复制失败';
+        }
+        setTimeout(() => { btn.textContent = '复制'; btn.classList.remove('copied'); }, 1500);
       });
       container.appendChild(block);
     } else {
@@ -225,9 +246,7 @@ async function send() {
             fullContent += delta;
             scheduleRender();
           }
-        } catch (e) {
-          // 跳过异常帧
-        }
+        } catch (e) {}
       }
     }
 
