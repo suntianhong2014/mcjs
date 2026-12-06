@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Agnes 模型切换调用</title>
+<title>Agnes sth公益AI大模型切换调用</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: system-ui, -apple-system, sans-serif; background: #0f0f0f; color: #e0e0e0; height: 100vh; display: flex; flex-direction: column; }
@@ -76,11 +76,7 @@ function copyText(text) {
   document.body.appendChild(ta);
   ta.select();
   let ok = false;
-  try {
-    ok = document.execCommand('copy');
-  } catch (e) {
-    ok = false;
-  }
+  try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
   document.body.removeChild(ta);
   return ok;
 }
@@ -107,12 +103,8 @@ function renderContent(container, text) {
       block.querySelector('.copy-btn').addEventListener('click', function () {
         const btn = this;
         const ok = copyText(code);
-        if (ok) {
-          btn.textContent = '已复制';
-          btn.classList.add('copied');
-        } else {
-          btn.textContent = '复制失败';
-        }
+        if (ok) { btn.textContent = '已复制'; btn.classList.add('copied'); }
+        else { btn.textContent = '复制失败'; }
         setTimeout(() => { btn.textContent = '复制'; btn.classList.remove('copied'); }, 1500);
       });
       container.appendChild(block);
@@ -169,7 +161,7 @@ async function send() {
   const model = modelSelect.value;
 
   if (!CONFIG.agnesKey || CONFIG.agnesKey.includes('⚡')) {
-    addMessage('assistant', '错误：请先把 CONFIG.agnesKey 里的 ⚡⚡⚡ 替换成你的 Agnes API Key（sk- 开头）。', true);
+    addMessage('assistant', '卡了', true);
     return;
   }
 
@@ -217,8 +209,9 @@ async function send() {
     });
 
     if (!resp.ok) {
-      const err = await resp.text();
-      throw new Error(`HTTP ${resp.status}: ${err.slice(0, 400)}`);
+      const errText = await resp.text();
+      const is429 = resp.status === 429 || errText.includes('API 速率限制');
+      throw new Error(is429 ? '您以触发扎啤风控:用这么频繁，你扎啤吧' : '卡了');
     }
 
     const reader = resp.body.getReader();
@@ -255,20 +248,11 @@ async function send() {
     saveHistory();
 
   } catch (e) {
-    if (e.name === 'AbortError') {
-      if (fullContent) {
-        renderContent(assistantDiv, fullContent);
-        history.push({ role: 'assistant', content: fullContent });
-        saveHistory();
-      } else {
-        assistantDiv.remove();
-      }
-    } else {
-      assistantDiv.remove();
-      addMessage('assistant', '请求失败：' + e.message, true);
-      if (history[history.length - 1]?.role === 'user') history.pop();
-      saveHistory();
-    }
+    assistantDiv.remove();
+    const msg = (e.message === '炸了' || e.message === '卡了') ? e.message : '卡了';
+    addMessage('assistant', msg, true);
+    if (history[history.length - 1]?.role === 'user') history.pop();
+    saveHistory();
   } finally {
     busy = false;
     sendBtn.disabled = false;
