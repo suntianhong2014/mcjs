@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Agnes sth公益AI大模型切换调用</title>
+<title>Agnes Agent · 联网/PPT/代码</title>
+<script src="https://cdn.jsdelivr.net/gh/gitbrent/pptxgenjs/dist/pptxgen.bundle.js"></script>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: system-ui, -apple-system, sans-serif; background: #0f0f0f; color: #e0e0e0; height: 100vh; display: flex; flex-direction: column; }
@@ -16,6 +17,10 @@
   .user { align-self: flex-end; background: #1e3a5f; white-space: pre-wrap; word-break: break-word; }
   .assistant { align-self: flex-start; background: #1a1a1a; border: 1px solid #2a2a2a; }
   .error { align-self: flex-start; background: #3a1a1a; border: 1px solid #5a2a2a; color: #ff8888; font-size: 13px; white-space: pre-wrap; }
+  .tool-status { align-self: flex-start; font-size: 12px; color: #f0a020; padding: 4px 12px; background: #1a1a0a; border-radius: 6px; }
+  #downloadBar { padding: 8px 16px; background: #10241a; border-top: 1px solid #2a5a3a; display: flex; gap: 8px; flex-wrap: wrap; }
+  .dl-btn { background: #2e7d32; color: #fff; border: 1px solid #4caf50; border-radius: 6px; padding: 6px 14px; font-size: 13px; cursor: pointer; }
+  .dl-btn:hover { background: #43a047; }
   footer { padding: 12px 16px; background: #1a1a1a; border-top: 1px solid #2a2a2a; display: flex; gap: 8px; }
   footer textarea { flex: 1; background: #0f0f0f; border: 1px solid #3a3a3a; border-radius: 8px; padding: 10px 14px; color: #e0e0e0; font-size: 14px; resize: none; font-family: inherit; }
   footer textarea:focus { outline: none; border-color: #4a9eff; }
@@ -38,47 +43,318 @@
 <header>
   <label>模型：</label>
   <select id="modelSelect">
-    <option value="agnes-3.0-flash">agnes-3.0-flash（Agent·旗舰）</option>
-    <option value="agnes-2.5-flash">agnes-2.5-flash（通用）</option>
+    <option value="agnes-3.0-flash">agnes-3.0-flash</option>
+    <option value="agnes-2.5-flash">agnes-2.5-flash</option>
   </select>
+  <label style="margin-left:auto"><input type="checkbox" id="logToggle" checked> 工具日志</label>
+  <button id="keyBtn" title="配置搜索 API Key">🔑 搜索源</button>
   <button onclick="clearChat()">清空对话</button>
 </header>
 
+<div id="keyPanel" style="display:flex;flex-direction:column;gap:8px;padding:10px 16px;background:#141414;border-bottom:1px solid #2a2a2a">
+  <div style="font-size:12px;color:#888">搜索 API（免费额度）：填了 Key 的会优先用；都不填则退回 DDG 代理。</div>
+  <input id="braveKey" type="password" placeholder="Brave Search API Key（brave.com 免费注册，2000次/月）"
+    style="width:100%;background:#0f0f0f;border:1px solid #3a3a3a;border-radius:6px;padding:8px;color:#e0e0e0;font-size:13px">
+  <input id="tavilyKey" type="password" value="tvly-2ZEMwo-pZ3N6hOD9w3zqJmIpl4Y2fvseqEgkpd4TojaYDITcy" placeholder="Tavily API Key（tavily.com 免费注册，1000次/月）"
+    style="width:100%;background:#0f0f0f;border:1px solid #3a3a3a;border-radius:6px;padding:8px;color:#e0e0e0;font-size:13px">
+  <div style="font-size:12px;color:#888">两个都填则轮流尝试（谁快用谁）。</div>
+</div>
+
 <div id="chat"></div>
 
+<div id="downloadBar" style="display:none"></div>
+<div id="cdnWarn" style="display:none;padding:6px 16px;background:#3a2a1a;color:#ffb85c;font-size:12px;border-top:1px solid #5a4a2a">⚠️ PPT 库（PptxGenJS）未加载，PPT 生成功能暂不可用。请检查网络后刷新。</div>
 <footer>
-  <textarea id="input" rows="2" placeholder="输入消息，Enter 发送，Shift+Enter 换行"></textarea>
+  <textarea id="input" rows="2" placeholder="输入任务，例如：搜一下今天的AI新闻，然后做个PPT"></textarea>
   <button id="sendBtn" onclick="send()">发送</button>
 </footer>
 
 <script>
-const CONFIG = {
-  agnesKey: 'sk-IuhmULCPDgJy8ce95NinmxcYUMIg6LBwDYn0VNpkDHqC8oYV',
-};
+const STORAGE_KEY = 'agnes_agent_history_v2';
+const MAX_ROUNDS = 6;
 
-const API_URL = 'https://api.agnes-ai.cn/v1/chat/completions';
-const STORAGE_KEY = 'agnes_chat_history_v1';
+// PptxGenJS 加载监控：5 秒后若仍未加载则提示
+setTimeout(() => {
+  if (typeof PptxGenJS === 'undefined') {
+    document.getElementById('cdnWarn').style.display = 'block';
+  }
+}, 5000);
+
+// ===== 搜索 API Key 配置（Brave / Tavily），存 localStorage =====
+const KEY_STORE = {
+  get() {
+    try { return JSON.parse(localStorage.getItem('search_keys')) || {}; }
+    catch (e) { return {}; }
+  },
+  set(o) { try { localStorage.setItem('search_keys', JSON.stringify(o)); } catch (e) {} }
+};
+(function initKeyPanel() {
+  const btn = document.getElementById('keyBtn');
+  const panel = document.getElementById('keyPanel');
+  const bk = document.getElementById('braveKey');
+  const tk = document.getElementById('tavilyKey');
+  const saved = KEY_STORE.get();
+  // localStorage 有值用 localStorage，否则用输入框里的预填默认值
+  bk.value = saved.brave || bk.value;
+  tk.value = saved.tavily || tk.value;
+  // 启动时把当前值（含预填）落盘，避免默认 Key 丢失
+  KEY_STORE.set({ brave: bk.value.trim(), tavily: tk.value.trim() });
+  btn.addEventListener('click', () => {
+    panel.style.display = panel.style.display === 'none' ? 'flex' : 'none';
+  });
+  const save = () => KEY_STORE.set({ brave: bk.value.trim(), tavily: tk.value.trim() });
+  bk.addEventListener('change', save);
+  tk.addEventListener('change', save);
+})();
 
 let history = [];
 let busy = false;
-let currentAbort = null;
 
 const chatEl = document.getElementById('chat');
 const inputEl = document.getElementById('input');
 const sendBtn = document.getElementById('sendBtn');
 const modelSelect = document.getElementById('modelSelect');
 
+const TOOLS = [
+  { type: 'function', function: { name: 'search_web', description: '搜索互联网获取实时信息。', parameters: { type: 'object', properties: { query: { type: 'string' } }, required: ['query'] } } },
+  { type: 'function', function: { name: 'create_ppt', description: '生成并下载PPT文件。', parameters: { type: 'object', properties: { filename: { type: 'string' }, slides: { type: 'array', items: { type: 'object', properties: { title: { type: 'string' }, bullets: { type: 'array', items: { type: 'string' } } }, required: ['title', 'bullets'] } } }, required: ['filename', 'slides'] } } },
+  { type: 'function', function: { name: 'write_code', description: '生成代码文件并下载。', parameters: { type: 'object', properties: { filename: { type: 'string' }, language: { type: 'string' }, code: { type: 'string' } }, required: ['filename', 'code'] } } }
+];
+
+async function executeTool(name, args) {
+  addToolStatus('▶ 执行工具：' + name + '  参数：' + JSON.stringify(args).slice(0, 200));
+  let result;
+  if (name === 'search_web') result = await doSearch(args.query);
+  else if (name === 'create_ppt') result = doCreatePpt(args.filename, args.slides);
+  else if (name === 'write_code') result = doWriteCode(args.filename, args.code, args.language);
+  else result = '未知工具';
+  addToolStatus('◀ 工具完成：' + name + '  返回 ' + result.length + ' 字符');
+  return result;
+}
+
+// 搜索降级链：allorigins → corsproxy → codetabs → 直接链接兜底（DDG html 搜索页）
+// 任何一步都保证不卡死，最终总能返回可点击的搜索链接
+// 带超时的 fetch：超时或网络错误返回 null，绝不卡死流程
+// opts 可选 { headers, body }
+async function fetchWithTimeout(url, ms, opts) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), ms || 30000);
+  try {
+    const init = { signal: ctl.signal };
+    if (opts && opts.headers) init.headers = opts.headers;
+    if (opts && opts.body) { init.method = 'POST'; init.body = opts.body; }
+    const r = await fetch(url, init);
+    clearTimeout(timer);
+    return r;
+  } catch (e) {
+    clearTimeout(timer);
+    return null; // 超时/网络失败 → 交给上层降级
+  }
+}
+
+// DDG html 搜索结果解析
+function parseDdgHtml(html) {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  return [...doc.querySelectorAll('.result')].slice(0, 8).map((el, i) => {
+    const a = el.querySelector('a.result__a');
+    const sn = el.querySelector('.result__snippet');
+    return `[${i + 1}] ${a ? a.textContent : '(无标题)'}\nURL: ${a ? a.href : ''}\n摘要: ${sn ? sn.textContent : ''}`;
+  });
+}
+
+// Brave Search API
+async function searchBrave(key, query) {
+  const r = await fetchWithTimeout('https://api.search.brave.com/res/v1/web/search?q=' +
+    encodeURIComponent(query) + '&count=8', 15000, {
+      'Accept': 'application/json',
+      'X-Subscription-Token': key,
+    });
+  if (!r || !r.ok) return null;
+  const d = await r.json();
+  const items = ((d.web && d.web.results) || []).slice(0, 8).map((x, i) =>
+    `[${i + 1}] ${x.title}\nURL: ${x.url}\n摘要: ${(x.description || '').slice(0, 300)}`);
+  return items.length ? items : null;
+}
+
+// Tavily Search API
+async function searchTavily(key, query) {
+  const r = await fetchWithTimeout('https://api.tavily.com/search', 15000, {
+    'Content-Type': 'application/json',
+    'Authorization': 'Bearer ' + key,
+  }, JSON.stringify({ query, max_results: 8, search_depth: 'basic' }));
+  if (!r || !r.ok) return null;
+  const d = await r.json();
+  const items = (d.results || []).slice(0, 8).map((x, i) =>
+    `[${i + 1}] ${x.title}\nURL: ${x.url}\n摘要: ${(x.content || '').slice(0, 300)}`);
+  if (d.answer) items.unshift('AI 摘要: ' + d.answer);
+  return items.length ? items : null;
+}
+
+async function doSearch(query) {
+  const q = encodeURIComponent(query);
+  const ddgHtmlUrl = 'https://html.duckduckgo.com/html/?q=' + q;
+  const ddgWebUrl = 'https://duckduckgo.com/?q=' + q;
+  const keys = KEY_STORE.get();
+
+  // 第 1 层：专用搜索 API（Brave / Tavily）轮流试——最稳定
+  const apiChain = [];
+  if (keys.brave) apiChain.push({ name: 'Brave', fn: () => searchBrave(keys.brave, query) });
+  if (keys.tavily) apiChain.push({ name: 'Tavily', fn: () => searchTavily(keys.tavily, query) });
+  for (const step of apiChain) {
+    addToolStatus('  → 搜索源 ' + step.name);
+    try {
+      const items = await step.fn();
+      if (items) { addToolStatus('  ✓ [' + step.name + '] ' + items.length + ' 条结果'); return items.join('\n\n'); }
+    } catch (e) { addToolStatus('  ✗ ' + step.name + ' 失败 ' + e.message); }
+  }
+  if (apiChain.length) addToolStatus('  [API] 均未命中，退回 DDG 代理');
+
+  // 第 2 层：DDG 经 CORS 代理（无 Key 时的免费兜底）
+  const proxies = [
+    { name: 'allorigins', url: u => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u) },
+    { name: 'corsproxy', url: u => 'https://corsproxy.io/?url=' + encodeURIComponent(u) },
+    { name: 'codetabs', url: u => 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(u) },
+  ];
+  for (const p of proxies) {
+    addToolStatus('  → 代理 ' + p.name);
+    const resp = await fetchWithTimeout(p.url(ddgHtmlUrl));
+    if (resp && resp.ok) {
+      const items = parseDdgHtml(await resp.text());
+      if (items.length) { addToolStatus('  ✓ [' + p.name + '] ' + items.length + ' 条结果'); return items.join('\n\n'); }
+    }
+  }
+  addToolStatus('  ✗ 所有代理均未返回结果');
+
+  // 第 3 层：兜底——返回搜索链接，让模型基于已有知识继续（不卡死）
+  addToolStatus('  → 返回搜索链接兜底');
+  return '（搜索源暂时不可用，以下为可查看链接）\n' +
+    'DuckDuckGo: ' + ddgWebUrl + '\n' +
+    '请基于你已有的知识回答，或提示用户点击上方链接补充资料。';
+}
+
+// 待下载文件：session 内的用 blob url；跨刷新的用 base64 存 localStorage
+const pendingDownloads = [];      // {name, url, size, base64?, mime?}
+const DL_STORE_KEY = 'agnes_agent_downloads_v1';
+
+function getStoredDownloads() {
+  try { return JSON.parse(localStorage.getItem(DL_STORE_KEY)) || []; }
+  catch (e) { return []; }
+}
+function setStoredDownloads(list) {
+  try { localStorage.setItem(DL_STORE_KEY, JSON.stringify(list)); }
+  catch (e) { addToolStatus('  ✗ 文件持久化失败（可能超出 localStorage 容量）'); }
+}
+// 把文件 base64 持久化，刷新后仍可下载
+function persistFile(name, blob, mime) {
+  return new Promise((resolve) => {
+    const fr = new FileReader();
+    fr.onload = () => {
+      const b64 = String(fr.result).split(',')[1];
+      const list = getStoredDownloads().filter(f => f.name !== name); // 同名覆盖
+      list.push({ name, base64: b64, mime: mime || (blob && blob.type) || 'application/octet-stream', size: blob.size });
+      setStoredDownloads(list);
+      resolve(list);
+    };
+    fr.onerror = () => { resolve(getStoredDownloads()); };
+    fr.readAsDataURL(blob);
+  });
+}
+// 由 base64 重建可下载的 blob url
+function b64ToFileUrl(d) {
+  const byteChars = atob(d.base64);
+  const bytes = new Uint8Array(byteChars.length);
+  for (let i = 0; i < byteChars.length; i++) bytes[i] = byteChars.charCodeAt(i);
+  return URL.createObjectURL(new Blob([bytes], { type: d.mime }));
+}
+
+function renderDownloadBar() {
+  const bar = document.getElementById('downloadBar');
+  if (!pendingDownloads.length) { bar.style.display = 'none'; bar.innerHTML = ''; return; }
+  bar.style.display = 'block';
+  bar.innerHTML = pendingDownloads.map((d, i) =>
+    `<button class="dl-btn" data-i="${i}">⬇ ${d.name}</button>`
+  ).join(' ');
+  bar.querySelectorAll('.dl-btn').forEach(btn => {
+    if (btn.classList.contains('retry')) return; // 重试按钮有独立 onclick
+    btn.addEventListener('click', () => {
+      const d = pendingDownloads[+btn.dataset.i];
+      if (!d || !d.url) { addToolStatus('  ✗ 该文件数据无效，请重新生成'); return; }
+      const a = document.createElement('a');
+      a.href = d.url; a.download = d.name; document.body.appendChild(a); a.click(); a.remove();
+      addToolStatus('  ⬇ 已触发下载：' + d.name + (d.size ? '（' + d.size + ' 字节）' : ''));
+    });
+  });
+}
+
+// 页面刷新后：把持久化的文件恢复成下载按钮
+(function restoreDownloads() {
+  const stored = getStoredDownloads();
+  if (!stored.length) return;
+  for (const d of stored) {
+    pendingDownloads.push({ name: d.name, size: d.size, url: b64ToFileUrl(d), _restored: true });
+  }
+  renderDownloadBar();
+})();
+
+function doCreatePpt(filename, slides) {
+  const name = filename || 'output.pptx';
+  // 保留原始数据以便失败时重试
+  const gen = async () => {
+    if (typeof PptxGenJS === 'undefined') throw new Error('PptxGenJS 未加载（CDN 可能失败）');
+    const pres = new PptxGenJS();
+    for (const s of slides) {
+      const slide = pres.addSlide();
+      slide.addText(s.title || '', { x: 0.5, y: 0.5, w: 9, h: 1, fontSize: 28, bold: true, color: '363636' });
+      slide.addText((s.bullets || []).map(b => '• ' + b).join('\n'), { x: 0.5, y: 1.5, w: 9, h: 4, fontSize: 16, color: '555555', valign: 'top' });
+    }
+    return pres.write({ outputType: 'blob' });
+  };
+  gen().then(blob => {
+    if (!blob || blob.size === 0) throw new Error('生成的 PPT 为空');
+    const url = URL.createObjectURL(blob);
+    pendingDownloads.push({ name, url, size: blob.size });
+    renderDownloadBar();
+    persistFile(name, blob, 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
+  }).catch(err => {
+    addToolStatus('  ✗ PPT 生成失败：' + err.message + '，请点下方重试按钮');
+    addRetryButton(name, () => gen().then(b => {
+      const url = URL.createObjectURL(b);
+      pendingDownloads.push({ name, url, size: b.size });
+      renderDownloadBar();
+      persistFile(name, b, 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
+    }).catch(e => addToolStatus('  ✗ 重试仍失败：' + e.message)));
+  });
+  return 'PPT正在生成，稍候点击下方下载按钮获取：' + name;
+}
+
+function addRetryButton(label, fn) {
+  const bar = document.getElementById('downloadBar');
+  bar.style.display = 'block';
+  const btn = document.createElement('button');
+  btn.className = 'dl-btn retry';
+  btn.textContent = '🔄 重试：' + label;
+  btn.onclick = () => { btn.remove(); fn(); };
+  bar.appendChild(btn);
+}
+
+function doWriteCode(filename, code, language) {
+  try {
+    const blob = new Blob([code], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const name = filename || 'code.txt';
+    pendingDownloads.push({ name, url, size: blob.size });
+    renderDownloadBar();
+    persistFile(name, blob, 'text/plain');
+    return `代码已生成，点击下方下载按钮获取：${name}（${language || 'text'}）`;
+  } catch (e) { return '代码下载失败：' + e.message; }
+}
+
 function copyText(text) {
   const ta = document.createElement('textarea');
-  ta.value = text;
-  ta.style.position = 'fixed';
-  ta.style.opacity = '0';
-  document.body.appendChild(ta);
-  ta.select();
-  let ok = false;
-  try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
-  document.body.removeChild(ta);
-  return ok;
+  ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+  document.body.removeChild(ta); return ok;
 }
 
 function renderContent(container, text) {
@@ -92,20 +368,13 @@ function renderContent(container, text) {
       const code = codeMatch[2].replace(/\n$/, '');
       const block = document.createElement('div');
       block.className = 'code-block';
-      block.innerHTML = `
-        <div class="code-header">
-          <span class="code-lang">${lang}</span>
-          <button class="copy-btn">复制</button>
-        </div>
-        <pre><code></code></pre>
-      `;
+      block.innerHTML = `<div class="code-header"><span class="code-lang">${lang}</span><button class="copy-btn">复制</button></div><pre><code></code></pre>`;
       block.querySelector('code').textContent = code;
       block.querySelector('.copy-btn').addEventListener('click', function () {
-        const btn = this;
         const ok = copyText(code);
-        if (ok) { btn.textContent = '已复制'; btn.classList.add('copied'); }
-        else { btn.textContent = '复制失败'; }
-        setTimeout(() => { btn.textContent = '复制'; btn.classList.remove('copied'); }, 1500);
+        this.textContent = ok ? '已复制' : '复制失败';
+        if (ok) this.classList.add('copied');
+        setTimeout(() => { this.textContent = '复制'; this.classList.remove('copied'); }, 1500);
       });
       container.appendChild(block);
     } else {
@@ -115,15 +384,11 @@ function renderContent(container, text) {
         if (!s) continue;
         if (s.startsWith('`') && s.endsWith('`') && s.length > 2) {
           const ic = document.createElement('code');
-          ic.className = 'inline-code';
-          ic.textContent = s.slice(1, -1);
+          ic.className = 'inline-code'; ic.textContent = s.slice(1, -1);
           span.appendChild(ic);
-        } else {
-          span.appendChild(document.createTextNode(s));
-        }
+        } else { span.appendChild(document.createTextNode(s)); }
       }
-      span.style.whiteSpace = 'pre-wrap';
-      span.style.wordBreak = 'break-word';
+      span.style.whiteSpace = 'pre-wrap'; span.style.wordBreak = 'break-word';
       container.appendChild(span);
     }
   }
@@ -132,38 +397,68 @@ function renderContent(container, text) {
 function addMessage(role, text, isError = false) {
   const div = document.createElement('div');
   div.className = 'msg ' + (isError ? 'error' : role);
-  if (isError) {
-    div.textContent = text;
-  } else if (role === 'assistant') {
-    renderContent(div, text);
-  } else {
-    div.textContent = text;
-  }
+  if (isError) div.textContent = text;
+  else if (role === 'assistant') renderContent(div, text);
+  else div.textContent = text;
   chatEl.appendChild(div);
   chatEl.scrollTop = chatEl.scrollHeight;
   return div;
 }
 
-function saveHistory() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
+function addToolStatus(text) {
+  if (!document.getElementById('logToggle').checked) return;
+  const div = document.createElement('div');
+  div.className = 'tool-status'; div.textContent = text;
+  chatEl.appendChild(div); chatEl.scrollTop = chatEl.scrollHeight;
 }
 
+function saveHistory() { localStorage.setItem(STORAGE_KEY, JSON.stringify(history)); }
 function clearChat() {
-  history = [];
-  chatEl.innerHTML = '';
+  history = []; chatEl.innerHTML = '';
   localStorage.removeItem(STORAGE_KEY);
+  localStorage.removeItem(DL_STORE_KEY);
+  pendingDownloads.length = 0;
+  renderDownloadBar();
+}
+
+// ⚠️ 前端直调 Agnes API，Key 可见——请替换成你自己的 Key
+const AGNES_API_KEY = 'sk-IuhmULCPDgJy8ce95NinmxcYUMIg6LBwDYn0VNpkDHqC8oYV';
+const AGNES_API_URL = 'https://api.agnes-ai.cn/v1/chat/completions';
+
+async function callAgnes(messages, attempt = 1) {
+  const resp = await fetch(AGNES_API_URL, {
+    method: 'POST',
+    headers: {
+      'Authorization': 'Bearer ' + AGNES_API_KEY,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      model: modelSelect.value,
+      messages: messages,
+      tools: TOOLS,
+      stream: false,
+    }),
+  });
+  if (!resp.ok) {
+    const errText = await resp.text();
+    const isRateLimit = resp.status === 429 || resp.status === 503 || /速率限制|rate.?limit/i.test(errText);
+    if (isRateLimit && attempt < 3) {
+      const wait = 1500 * Math.pow(2, attempt - 1);
+      addToolStatus('  ⏳ 限流/繁忙，' + wait + 'ms 后重试（' + attempt + '/3）');
+      await new Promise(r => setTimeout(r, wait));
+      return callAgnes(messages, attempt + 1);
+    }
+    // 标记错误类型，供上层决定显示"炸了"或"卡了"
+    const e = new Error(isRateLimit ? '炸了' : '卡了');
+    e.rateLimit = isRateLimit;
+    throw e;
+  }
+  return await resp.json();
 }
 
 async function send() {
   const text = inputEl.value.trim();
   if (!text || busy) return;
-
-  const model = modelSelect.value;
-
-  if (!CONFIG.agnesKey || CONFIG.agnesKey.includes('⚡')) {
-    addMessage('assistant', '卡了', true);
-    return;
-  }
 
   busy = true;
   sendBtn.disabled = true;
@@ -172,100 +467,56 @@ async function send() {
   history.push({ role: 'user', content: text });
   saveHistory();
 
-  const assistantDiv = document.createElement('div');
-  assistantDiv.className = 'msg assistant';
-  assistantDiv.textContent = '';
-  chatEl.appendChild(assistantDiv);
-  chatEl.scrollTop = chatEl.scrollHeight;
-
-  let fullContent = '';
-  let renderScheduled = false;
-  const scheduleRender = () => {
-    if (renderScheduled) return;
-    renderScheduled = true;
-    requestAnimationFrame(() => {
-      renderScheduled = false;
-      renderContent(assistantDiv, fullContent);
-      chatEl.scrollTop = chatEl.scrollHeight;
-    });
-  };
-
-  currentAbort = new AbortController();
+  let round = 0;
+  let finalText = '';
 
   try {
-    const resp = await fetch(API_URL, {
-      method: 'POST',
-      headers: {
-        'Authorization': 'Bearer ' + CONFIG.agnesKey,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: model,
-        messages: history,
-        max_tokens: 4096,
-        stream: true,
-      }),
-      signal: currentAbort.signal,
-    });
+    while (round < MAX_ROUNDS) {
+      round++;
+      const data = await callAgnes(history);
+      const msg = data.choices?.[0]?.message;
+      if (!msg) { const e = new Error('卡了'); e.rateLimit = false; throw e; }
 
-    if (!resp.ok) {
-      const errText = await resp.text();
-      const is429 = resp.status === 429 || errText.includes('API 速率限制');
-      throw new Error(is429 ? '您以触发扎啤风控:用这么频繁，你扎啤吧' : '卡了');
-    }
-
-    const reader = resp.body.getReader();
-    const decoder = new TextDecoder('utf-8');
-    let buffer = '';
-
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-
-      buffer += decoder.decode(value, { stream: true });
-      const lines = buffer.split('\n');
-      buffer = lines.pop() ?? '';
-
-      for (const rawLine of lines) {
-        const line = rawLine.trim();
-        if (!line || !line.startsWith('data:')) continue;
-        const dataStr = line.slice(5).trim();
-        if (dataStr === '[DONE]') break;
-
-        try {
-          const parsed = JSON.parse(dataStr);
-          const delta = parsed.choices?.[0]?.delta?.content;
-          if (delta) {
-            fullContent += delta;
-            scheduleRender();
-          }
-        } catch (e) {}
+      if (msg.tool_calls && msg.tool_calls.length > 0) {
+        history.push(msg);
+        for (const tc of msg.tool_calls) {
+          const fn = tc.function;
+          let args = {};
+          try { args = JSON.parse(fn.arguments); } catch (e) {}
+          const result = await executeTool(fn.name, args);
+          addToolStatus('  返回预览：' + result.slice(0, 500) + (result.length > 500 ? '…' : ''));
+          history.push({ role: 'tool', tool_call_id: tc.id, content: result });
+        }
+        saveHistory();
+        continue;
       }
+
+      // 模型没调工具，直接文字回复
+      addToolStatus('  （本轮未调用工具，模型直接回复）');
+      finalText = msg.content || '(空响应)';
+      history.push({ role: 'assistant', content: finalText });
+      saveHistory();
+      break;
     }
 
-    renderContent(assistantDiv, fullContent);
-    history.push({ role: 'assistant', content: fullContent });
-    saveHistory();
+    if (round >= MAX_ROUNDS) addMessage('assistant', '已达最大轮次，Agent 停止。', true);
+    else addMessage('assistant', finalText);
 
   } catch (e) {
-    assistantDiv.remove();
-    const msg = (e.message === '炸了' || e.message === '卡了') ? e.message : '卡了';
+    // 限流类错误（炸了）提示 1 分钟后再试；其他错误显示"卡了"
+    const msg = e.rateLimit ? (e.message + '，请 1 分钟后再试') : '卡了';
     addMessage('assistant', msg, true);
     if (history[history.length - 1]?.role === 'user') history.pop();
     saveHistory();
   } finally {
     busy = false;
     sendBtn.disabled = false;
-    currentAbort = null;
     inputEl.focus();
   }
 }
 
 inputEl.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && !e.shiftKey) {
-    e.preventDefault();
-    send();
-  }
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
 });
 
 (function restore() {
@@ -274,22 +525,10 @@ inputEl.addEventListener('keydown', (e) => {
   try {
     history = JSON.parse(saved);
     for (const m of history) {
-      if (m.role === 'user') {
-        const div = document.createElement('div');
-        div.className = 'msg user';
-        div.textContent = m.content;
-        chatEl.appendChild(div);
-      } else if (m.role === 'assistant') {
-        const div = document.createElement('div');
-        div.className = 'msg assistant';
-        renderContent(div, m.content);
-        chatEl.appendChild(div);
-      }
+      if (m.role === 'user') addMessage('user', m.content);
+      else if (m.role === 'assistant' && m.content) addMessage('assistant', m.content);
     }
-    chatEl.scrollTop = chatEl.scrollHeight;
-  } catch (e) {
-    localStorage.removeItem(STORAGE_KEY);
-  }
+  } catch (e) { localStorage.removeItem(STORAGE_KEY); }
 })();
 
 inputEl.focus();
