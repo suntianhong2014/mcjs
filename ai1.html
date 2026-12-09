@@ -1,213 +1,269 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>免费 API 池聊天</title>
-<style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #f2f3f5; color: #1f2329; }
-  .wrap { max-width: 720px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; height: 100vh; }
-  h1 { font-size: 18px; margin-bottom: 12px; }
-  .bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
-  select, button { font-size: 14px; padding: 8px 10px; border: 1px solid #d0d3d6; border-radius: 8px; background: #fff; }
-  button { cursor: pointer; }
-  #status { font-size: 13px; color: #3370ff; margin-bottom: 8px; min-height: 18px; }
-  #chat { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 4px 0; }
-  .msg { max-width: 82%; padding: 10px 14px; border-radius: 12px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
-  .user { align-self: flex-end; background: #3370ff; color: #fff; }
-  .bot { align-self: flex-start; background: #fff; }
-  .err { align-self: center; background: #ffebeb; color: #d83931; font-size: 13px; }
-  .input-row { display: flex; gap: 10px; margin-top: 12px; }
-  textarea { flex: 1; resize: none; padding: 10px; border: 1px solid #d0d3d6; border-radius: 10px; font-size: 15px; font-family: inherit; }
-  #send { background: #3370ff; color: #fff; border: none; padding: 0 18px; border-radius: 10px; }
-  .hint { font-size: 12px; color: #8a9099; margin-top: 8px; line-height: 1.7; }
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>免费 API 池聊天</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #f2f3f5; color: #1f2329; height: 100vh; overflow: hidden; }
+        .wrap { max-width: 720px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; height: 100%; }
+        h1 { font-size: 18px; margin-bottom: 12px; }
+        .bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+        select, button { font-size: 14px; padding: 8px 10px; border: 1px solid #d0d3d6; border-radius: 8px; background: #fff; outline: none; }
+        button { cursor: pointer; transition: all 0.2s; }
+        button:active { transform: scale(0.98); }
+        #status { font-size: 13px; color: #3370ff; margin-bottom: 8px; min-height: 18px; }
+        #chat { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 4px 0; scroll-behavior: smooth; }
+        .msg { max-width: 82%; padding: 10px 14px; border-radius: 12px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
+        .user { align-self: flex-end; background: #3370ff; color: #fff; border-bottom-right-radius: 4px; }
+        .bot { align-self: flex-start; background: #fff; border: 1px solid #e4e6eb; border-bottom-left-radius: 4px; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+        .err { align-self: center; background: #ffebeb; color: #d83931; font-size: 13px; padding: 8px 12px; border-radius: 6px; }
+        .input-row { display: flex; gap: 10px; margin-top: 12px; align-items: flex-end; }
+        textarea { flex: 1; resize: none; padding: 10px 12px; border: 1px solid #d0d3d6; border-radius: 10px; font-size: 15px; font-family: inherit; outline: none; max-height: 120px; line-height: 1.5; transition: border-color 0.2s; }
+        textarea:focus { border-color: #3370ff; }
+        #send { background: #3370ff; color: #fff; border: none; padding: 10px 18px; border-radius: 10px; font-weight: 500; height: 42px; }
+        #send:disabled { background: #a0cfff; cursor: not-allowed; }
+        .hint { font-size: 12px; color: #8a9099; margin-top: 10px; line-height: 1.6; }
+        
+        /* 打字机光标动画 */
+        @keyframes blink { 50% { opacity: 0; } }
+        .cursor-blink { display: inline-block; width: 4px; height: 1em; background-color: #3370ff; vertical-align: text-bottom; margin-left: 2px; animation: blink 1s step-end infinite; }
+    </style>
 </head>
 <body>
-<div class="wrap">
-  <h1>免费 API 池聊天</h1>
-  <div class="bar">
-    <select id="provider"></select>
-  </div>
-  <div id="status"></div>
-  <div id="chat"></div>
-  <div class="input-row">
-    <textarea id="input" rows="2" placeholder="输入问题，回车发送（Shift+回车换行）"></textarea>
-    <button id="send">发送</button>
-  </div>
-  <p class="hint">
-    ⚠ Key 写在前端源码里等于公开，仅适合本地测试，请勿公开部署给陌生人。<br>
-    前两个是匿名公共网关：免登录免 Key 直接调，但属第三方共享服务——大家共用额度、限流严重、随时可能下线；你的对话会经过对方服务器，隐私不保密，不要发敏感信息。<br>
-    后面是官方免费层，Key 需自己注册领取；GitHub 上那种“每日更新共享 Key 池”是盗用他人额度，违规且危险，未收录。所有免费/匿名渠道都有次数限制，并非无限。
-  </p>
-</div>
+    <div class="wrap">
+        <h1>免费 API 池聊天</h1>
+        <div class="bar">
+            <select id="provider"></select>
+            <button onclick="clearChat()" style="margin-left: auto; background: #f2f3f5; color: #1f2329; border: 1px solid #d0d3d6;">清空对话</button>
+        </div>
+        <div id="status">就绪</div>
+        <div id="chat"></div>
+        <div class="input-row">
+            <textarea id="input" rows="1" placeholder="输入问题，回车发送（Shift+回车换行）"></textarea>
+            <button id="send">发送</button>
+        </div>
+        <p class="hint">
+            ⚠ Key 写在前端源码里等于公开，仅适合本地测试，请勿公开部署给陌生人。<br>
+            匿名公共网关免登录免 Key，但限流严重、随时可能下线，且隐私不保密，请勿发送敏感信息。
+        </p>
+    </div>
 
-<script>
-/* =========================================================
- * ★★★ 配置区：在这里填你自己的免费 Key（源码顶部，好找）
- * 每个平台都是 OpenAI 兼容接口，格式 /chat/completions。
- * 留空或不填的槽位会被自动跳过；自动模式下一个失败会换下一个。
- * ========================================================= */
-const PROVIDERS = [
-  // ===== 匿名公共网关：免登录、免 Key，第三方共享服务，不稳定、隐私不保密，勿发敏感内容 =====
-  {
-    name: "Pollinations（匿名·第三方公共）",
-    baseUrl: "https://gen.pollinations.ai/v1",
-    apiKey: "",
-    model: "openai",
-    anonymous: true
-  },
-  {
-    name: "JarvisClaw（匿名·第三方公共）",
-    baseUrl: "https://api.jarvisclaw.ai/v1",
-    apiKey: "",
-    model: "auto/free",
-    anonymous: true
-  },
-  // ===== 官方免费层：需自己注册领 Key =====
-  {
-    name: "Groq（快，无需信用卡）",
-    baseUrl: "https://api.groq.com/openai/v1",
-    apiKey: "", // 去 console.groq.com 注册领取
-    model: "openai/gpt-oss-120b"
-  },
-  {
-    name: "OpenRouter（多免费模型）",
-    baseUrl: "https://openrouter.ai/api/v1",
-    apiKey: "", // 去 openrouter.ai 注册领取
-    model: "openrouter/free"
-  },
-  {
-    name: "Google Gemini（AI Studio）",
-    baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
-    apiKey: "", // 去 aistudio.google.com 领取
-    model: "gemini-2.5-flash"
-  },
-  {
-    name: "Cerebras（大额度试用）",
-    baseUrl: "https://api.cerebras.ai/v1",
-    apiKey: "", // 去 cloud.cerebras.ai 领取，模型名以官方列表为准
-    model: "llama3.1-8b"
-  },
-  // ===== 自备 Key 的第三方中转：对话经对方服务器，勿发敏感内容 =====
-  {
-    name: "liziai 中转（deepseek-v4.1-flash）",
-    baseUrl: "https://sub2.liziai.cloud/v1",
-    apiKey: "sk-4bdff8d8f9d589d66a1ac2e344ae877bfec2fbc9d67cd550c4fd3793586eced5",
-    model: "deepseek-v4.1-flash"
-    // 切换为另一个模型时，把上面 model 改为："glm-5.3-flash"
-  }
-];
+    <script>
+        // ================= 配置区 =================
+        const PROVIDERS = [
+            {
+                name: "Pollinations（匿名·第三方公共）",
+                baseUrl: "https://gen.pollinations.ai/v1",
+                apiKey: "",
+                model: "openai"
+            },
+            {
+                name: "JarvisClaw（匿名·第三方公共）",
+                baseUrl: "https://api.jarvisclaw.ai/v1",
+                apiKey: "",
+                model: "auto/free"
+            },
+            {
+                name: "Groq（快，无需信用卡）",
+                baseUrl: "https://api.groq.com/openai/v1",
+                apiKey: "", // 去 console.groq.com 注册领取
+                model: "openai/gpt-oss-120b"
+            },
+            {
+                name: "OpenRouter（多免费模型）",
+                baseUrl: "https://openrouter.ai/api/v1",
+                apiKey: "", // 去 openrouter.ai 注册领取
+                model: "openrouter/free"
+            },
+            {
+                name: "Google Gemini（AI Studio）",
+                baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
+                apiKey: "", // 去 aistudio.google.com 领取
+                model: "gemini-2.5-flash"
+            },
+            {
+                name: "Cerebras（大额度试用）",
+                baseUrl: "https://api.cerebras.ai/v1",
+                apiKey: "", // 去 cloud.cerebras.ai 领取
+                model: "llama3.1-8b"
+            },
+            {
+                name: "liziai 中转（已包含测试 Key）",
+                baseUrl: "https://sub2.liziai.cloud/v1",
+                // 你提供的测试 Key 已经在这里
+                apiKey: "sk-4bdff8d8f9d589d66a1ac2e344ae877bfec2fbc9d67cd550c4fd3793586eced5", 
+                model: "deepseek-v4.1-flash"
+            }
+        ];
 
-/* ================= 界面 ================= */
-const chat = document.getElementById("chat");
-const input = document.getElementById("input");
-const sendBtn = document.getElementById("send");
-const status = document.getElementById("status");
-const providerSel = document.getElementById("provider");
+        // ================= 界面逻辑 =================
+        const chatEl = document.getElementById("chat");
+        const inputEl = document.getElementById("input");
+        const sendBtn = document.getElementById("send");
+        const statusEl = document.getElementById("status");
+        const providerSel = document.getElementById("provider");
 
-let history = [];
+        let history = []; // 存储对话上下文
+        let isGenerating = false;
 
-// 下拉：自动轮换 + 每个供应商
-const autoOpt = document.createElement("option");
-autoOpt.value = "__auto__";
-autoOpt.textContent = "自动（按顺序轮换，失败自动切下一个）";
-providerSel.appendChild(autoOpt);
-PROVIDERS.forEach((p, i) => {
-  const o = document.createElement("option");
-  o.value = String(i);
-  o.textContent = p.name;
-  providerSel.appendChild(o);
-});
+        // 初始化下拉菜单
+        PROVIDERS.forEach((p, index) => {
+            const opt = document.createElement("option");
+            opt.value = index;
+            opt.textContent = p.name;
+            providerSel.appendChild(opt);
+        });
 
-function addMsg(text, cls) {
-  const div = document.createElement("div");
-  div.className = "msg " + cls;
-  div.textContent = text;
-  chat.appendChild(div);
-  chat.scrollTop = chat.scrollHeight;
-  return div;
-}
+        // 添加消息到界面
+        function appendMsg(role, text) {
+            const div = document.createElement("div");
+            div.className = `msg ${role}`;
+            div.textContent = text;
+            chatEl.appendChild(div);
+            chatEl.scrollTop = chatEl.scrollHeight;
+            return div;
+        }
 
-function hasKey(p) {
-  if (p.anonymous) return true; // 匿名网关不需要 Key
-  return p.apiKey && !p.apiKey.startsWith("在这里填") && p.apiKey.trim() !== "";
-}
+        // 清空对话
+        function clearChat() {
+            if (isGenerating) return;
+            chatEl.innerHTML = "";
+            history = [];
+            statusEl.textContent = "已清空对话";
+        }
 
-/* ================= 调用单个供应商 ================= */
-async function callProvider(p, messages) {
-  const headers = { "Content-Type": "application/json" };
-  if (!p.anonymous && p.apiKey) headers["Authorization"] = "Bearer " + p.apiKey;
-  const resp = await fetch(p.baseUrl.replace(/\/$/, "") + "/chat/completions", {
-    method: "POST",
-    headers,
-    body: JSON.stringify({ model: p.model, messages, stream: false })
-  });
+        // 发送消息
+        async function sendMessage() {
+            if (isGenerating) return;
+            const text = inputEl.value.trim();
+            if (!text) return;
 
-  let data = {};
-  try { data = await resp.json(); } catch (e) {}
+            // 1. 显示用户消息
+            appendMsg("user", text);
+            history.push({ role: "user", content: text });
+            
+            // 清空并重置输入框
+            inputEl.value = "";
+            inputEl.style.height = "auto";
 
-  if (!resp.ok) {
-    let msg = data.error?.message || ("HTTP " + resp.status);
-    if (resp.status === 401) msg = "Key 无效或已失效：" + p.name;
-    else if (resp.status === 429) msg = "触发限流（429）：" + p.name;
-    else if (resp.status === 404) msg = "模型名不存在（404）：" + p.name;
-    throw new Error(msg);
-  }
-  return data.choices?.[0]?.message?.content || "（无回复内容）";
-}
+            // 2. 准备请求
+            const provider = PROVIDERS[providerSel.value];
+            statusEl.textContent = `正在通过 ${provider.name} 生成...`;
+            sendBtn.disabled = true;
+            isGenerating = true;
 
-/* ================= 发送 ================= */
-async function send() {
-  const text = input.value.trim();
-  if (!text) return;
+            // 3. 创建 AI 回复气泡和打字机光标
+            const botMsgEl = appendMsg("bot", "");
+            const cursor = document.createElement("span");
+            cursor.className = "cursor-blink";
+            botMsgEl.appendChild(cursor);
 
-  addMsg(text, "user");
-  history.push({ role: "user", content: text });
-  input.value = "";
-  const thinking = addMsg("思考中…", "bot");
+            try {
+                const headers = { "Content-Type": "application/json" };
+                if (provider.apiKey) {
+                    headers["Authorization"] = `Bearer ${provider.apiKey}`;
+                }
 
-  // 选出要尝试的供应商列表
-  let targets;
-  if (providerSel.value === "__auto__") {
-    targets = PROVIDERS.filter(hasKey);
-  } else {
-    const p = PROVIDERS[Number(providerSel.value)];
-    targets = hasKey(p) ? [p] : [];
-  }
+                const response = await fetch(`${provider.baseUrl}/chat/completions`, {
+                    method: "POST",
+                    headers: headers,
+                    body: JSON.stringify({
+                        model: provider.model,
+                        messages: history,
+                        stream: true // 开启流式输出
+                    })
+                });
 
-  if (targets.length === 0) {
-    thinking.remove();
-    addMsg("还没有填任何可用 Key。请在源码顶部配置区填写，或先去对应平台注册领取免费 Key。", "err");
-    return;
-  }
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${await response.text()}`);
+                }
 
-  let lastErr = null;
-  for (const p of targets) {
-    try {
-      status.textContent = "正在使用：" + p.name;
-      const reply = await callProvider(p, history);
-      thinking.remove();
-      addMsg(reply, "bot");
-      history.push({ role: "assistant", content: reply });
-      status.textContent = "当前：" + p.name;
-      return;
-    } catch (e) {
-      lastErr = e;
-      status.textContent = p.name + " 失败，尝试下一个…";
-    }
-  }
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder("utf-8");
+                
+                let botReply = "";       // 完整的回复文本，用于存入历史
+                let renderQueue = "";    // 缓冲区：存放从网络收到的、还没显示出来的字
+                let isReadingDone = false;
 
-  thinking.remove();
-  addMsg("全部供应商都失败了：" + (lastErr?.message || "网络错误") +
-    "\n若提示跨域（CORS）或网络错误，说明浏览器直连被拦，需要后端代理中转。", "err");
-}
+                // 4. 核心打字机引擎：每 25 毫秒从队列里取 1-2 个字符渲染
+                const typeTimer = setInterval(() => {
+                    if (renderQueue.length > 0) {
+                        const chunkSize = renderQueue.length > 20 ? 2 : 1; // 积压多时稍微加速
+                        const chars = renderQueue.slice(0, chunkSize);
+                        renderQueue = renderQueue.slice(chunkSize);
+                        botReply += chars;
+                        
+                        botMsgEl.textContent = botReply;
+                        botMsgEl.appendChild(cursor); // 保持光标在最后
+                        chatEl.scrollTop = chatEl.scrollHeight;
+                    } else if (isReadingDone) {
+                        // 网络流读完了，队列也空了，结束打字
+                        clearInterval(typeTimer);
+                        cursor.remove(); // 移除光标
+                        history.push({ role: "assistant", content: botReply });
+                        statusEl.textContent = "生成完毕";
+                        sendBtn.disabled = false;
+                        isGenerating = false;
+                    }
+                }, 25);
 
-sendBtn.addEventListener("click", send);
-input.addEventListener("keydown", (e) => {
-  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); }
-});
-</script>
+                // 5. 网络读取逻辑
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+
+                    const chunk = decoder.decode(value, { stream: true });
+                    const lines = chunk.split("\n");
+
+                    for (const line of lines) {
+                        if (line.startsWith("data: ") && line !== "data: [DONE]") {
+                            try {
+                                const data = JSON.parse(line.slice(6));
+                                const content = data.choices[0]?.delta?.content || "";
+                                // 将收到的字放入缓冲区，而不是直接显示
+                                renderQueue += content;
+                            } catch (e) {
+                                // 忽略半包 JSON 解析错误
+                            }
+                        }
+                    }
+                }
+                
+                // 标记网络读取结束
+                isReadingDone = true;
+
+            } catch (error) {
+                console.error(error);
+                statusEl.textContent = "请求出错";
+                sendBtn.disabled = false;
+                isGenerating = false;
+                
+                // 将气泡替换为错误提示
+                const errDiv = document.createElement("div");
+                errDiv.className = "msg err";
+                errDiv.textContent = `请求失败: ${error.message}`;
+                botMsgEl.replaceWith(errDiv);
+                
+                history.pop(); // 撤回刚才的用户提问
+            }
+        }
+
+        // 绑定事件
+        sendBtn.addEventListener("click", sendMessage);
+        inputEl.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+        
+        // 文本框高度自适应
+        inputEl.addEventListener("input", () => {
+            inputEl.style.height = "auto";
+            inputEl.style.height = inputEl.scrollHeight + "px";
+        });
+    </script>
 </body>
 </html>
