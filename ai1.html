@@ -3,12 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>免费 API 池聊天</title>
+    <title>AI Chat</title>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #f2f3f5; color: #1f2329; height: 100vh; overflow: hidden; }
         .wrap { max-width: 720px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; height: 100%; }
-        h1 { font-size: 18px; margin-bottom: 12px; }
         .bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
         select, button { font-size: 14px; padding: 8px 10px; border: 1px solid #d0d3d6; border-radius: 8px; background: #fff; outline: none; }
         button { cursor: pointer; transition: all 0.2s; }
@@ -24,16 +23,13 @@
         textarea:focus { border-color: #3370ff; }
         #send { background: #3370ff; color: #fff; border: none; padding: 10px 18px; border-radius: 10px; font-weight: 500; height: 42px; }
         #send:disabled { background: #a0cfff; cursor: not-allowed; }
-        .hint { font-size: 12px; color: #8a9099; margin-top: 10px; line-height: 1.6; }
         
-        /* 打字机光标动画 */
         @keyframes blink { 50% { opacity: 0; } }
         .cursor-blink { display: inline-block; width: 4px; height: 1em; background-color: #3370ff; vertical-align: text-bottom; margin-left: 2px; animation: blink 1s step-end infinite; }
     </style>
 </head>
 <body>
     <div class="wrap">
-        <h1>免费 API 池聊天</h1>
         <div class="bar">
             <select id="provider"></select>
             <button onclick="clearChat()" style="margin-left: auto; background: #f2f3f5; color: #1f2329; border: 1px solid #d0d3d6;">清空对话</button>
@@ -44,71 +40,59 @@
             <textarea id="input" rows="1" placeholder="输入问题，回车发送（Shift+回车换行）"></textarea>
             <button id="send">发送</button>
         </div>
-        <p class="hint">
-            ⚠ Key 写在前端源码里等于公开，仅适合本地测试，请勿公开部署给陌生人。<br>
-            匿名公共网关免登录免 Key，但限流严重、随时可能下线，且隐私不保密，请勿发送敏感信息。
-        </p>
     </div>
 
     <script>
-        // ================= 配置区 =================
         const PROVIDERS = [
+            { name: "Pollinations（匿名）", baseUrl: "https://gen.pollinations.ai/v1", apiKey: "", model: "openai" },
+            { name: "JarvisClaw（匿名）", baseUrl: "https://api.jarvisclaw.ai/v1", apiKey: "", model: "auto/free" },
+            { name: "Groq", baseUrl: "https://api.groq.com/openai/v1", apiKey: "", model: "openai/gpt-oss-120b" },
+            { name: "OpenRouter", baseUrl: "https://openrouter.ai/api/v1", apiKey: "", model: "openrouter/free" },
+            { name: "Google Gemini", baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai", apiKey: "", model: "gemini-2.5-flash" },
+            { name: "Cerebras", baseUrl: "https://api.cerebras.ai/v1", apiKey: "", model: "llama3.1-8b" },
             {
-                name: "Pollinations（匿名·第三方公共）",
-                baseUrl: "https://gen.pollinations.ai/v1",
-                apiKey: "",
-                model: "openai"
-            },
-            {
-                name: "JarvisClaw（匿名·第三方公共）",
-                baseUrl: "https://api.jarvisclaw.ai/v1",
-                apiKey: "",
-                model: "auto/free"
-            },
-            {
-                name: "Groq（快，无需信用卡）",
-                baseUrl: "https://api.groq.com/openai/v1",
-                apiKey: "", // 去 console.groq.com 注册领取
-                model: "openai/gpt-oss-120b"
-            },
-            {
-                name: "OpenRouter（多免费模型）",
-                baseUrl: "https://openrouter.ai/api/v1",
-                apiKey: "", // 去 openrouter.ai 注册领取
-                model: "openrouter/free"
-            },
-            {
-                name: "Google Gemini（AI Studio）",
-                baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
-                apiKey: "", // 去 aistudio.google.com 领取
-                model: "gemini-2.5-flash"
-            },
-            {
-                name: "Cerebras（大额度试用）",
-                baseUrl: "https://api.cerebras.ai/v1",
-                apiKey: "", // 去 cloud.cerebras.ai 领取
-                model: "llama3.1-8b"
-            },
-            {
-                name: "liziai 中转（已包含测试 Key）",
+                name: "liziai 中转",
                 baseUrl: "https://sub2.liziai.cloud/v1",
-                // 你提供的测试 Key 已经在这里
-                apiKey: "sk-4bdff8d8f9d589d66a1ac2e344ae877bfec2fbc9d67cd550c4fd3793586eced5", 
+                apiKey: "sk-4bdff8d8f9d589d66a1ac2e344ae877bfec2fbc9d67cd550c4fd3793586eced5",
                 model: "deepseek-v4.1-flash"
             }
         ];
 
-        // ================= 界面逻辑 =================
+        function setCookie(name, value, days) {
+            const date = new Date();
+            date.setTime(date.getTime() + (days * 24 * 60 * 60 * 1000));
+            document.cookie = name + "=" + encodeURIComponent(value) + "; expires=" + date.toUTCString() + "; path=/; SameSite=Lax";
+        }
+
+        function getCookie(name) {
+            const nameEQ = name + "=";
+            const ca = document.cookie.split(';');
+            for(let i=0; i < ca.length; i++) {
+                let c = ca[i];
+                while (c.charAt(0) == ' ') c = c.substring(1, c.length);
+                if (c.indexOf(nameEQ) == 0) return decodeURIComponent(c.substring(nameEQ.length, c.length));
+            }
+            return null;
+        }
+
+        function eraseCookie(name) {
+            document.cookie = name + '=; Max-Age=-99999999; path=/;';
+        }
+
         const chatEl = document.getElementById("chat");
         const inputEl = document.getElementById("input");
         const sendBtn = document.getElementById("send");
         const statusEl = document.getElementById("status");
         const providerSel = document.getElementById("provider");
 
-        let history = []; // 存储对话上下文
+        let history = []; 
         let isGenerating = false;
 
-        // 初始化下拉菜单
+        const autoOpt = document.createElement("option");
+        autoOpt.value = "auto";
+        autoOpt.textContent = "自动轮询";
+        providerSel.appendChild(autoOpt);
+
         PROVIDERS.forEach((p, index) => {
             const opt = document.createElement("option");
             opt.value = index;
@@ -116,7 +100,29 @@
             providerSel.appendChild(opt);
         });
 
-        // 添加消息到界面
+        function loadHistoryFromCookie() {
+            const saved = getCookie("chat_history");
+            if (saved) {
+                try {
+                    history = JSON.parse(saved);
+                    history.forEach(msg => {
+                        appendMsg(msg.role === "user" ? "user" : "bot", msg.content);
+                    });
+                    statusEl.textContent = "";
+                } catch (e) {
+                    eraseCookie("chat_history");
+                }
+            }
+        }
+
+        function saveHistoryToCookie() {
+            try {
+                const maxMsgs = 20;
+                const toSave = history.length > maxMsgs ? history.slice(-maxMsgs) : history;
+                setCookie("chat_history", JSON.stringify(toSave), 7);
+            } catch (e) {}
+        }
+
         function appendMsg(role, text) {
             const div = document.createElement("div");
             div.className = `msg ${role}`;
@@ -126,131 +132,155 @@
             return div;
         }
 
-        // 清空对话
         function clearChat() {
             if (isGenerating) return;
             chatEl.innerHTML = "";
             history = [];
-            statusEl.textContent = "已清空对话";
+            eraseCookie("chat_history");
+            statusEl.textContent = "已清空";
         }
 
-        // 发送消息
+        async function requestAPI(provider, messages, botMsgEl, cursor) {
+            const headers = { "Content-Type": "application/json" };
+            if (provider.apiKey) headers["Authorization"] = `Bearer ${provider.apiKey}`;
+
+            const response = await fetch(`${provider.baseUrl}/chat/completions`, {
+                method: "POST",
+                headers: headers,
+                body: JSON.stringify({
+                    model: provider.model,
+                    messages: messages,
+                    stream: true
+                })
+            });
+
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder("utf-8");
+            
+            let botReply = "";       
+            let renderQueue = "";    
+            let isReadingDone = false;
+
+            const typeTimer = setInterval(() => {
+                if (renderQueue.length > 0) {
+                    const chunkSize = renderQueue.length > 20 ? 2 : 1; 
+                    const chars = renderQueue.slice(0, chunkSize);
+                    renderQueue = renderQueue.slice(chunkSize);
+                    botReply += chars;
+                    botMsgEl.textContent = botReply;
+                    botMsgEl.appendChild(cursor); 
+                    chatEl.scrollTop = chatEl.scrollHeight;
+                } else if (isReadingDone) {
+                    clearInterval(typeTimer);
+                }
+            }, 25);
+
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                const chunk = decoder.decode(value, { stream: true });
+                const lines = chunk.split("\n");
+
+                for (const line of lines) {
+                    if (line.startsWith("data: ") && line !== "data: [DONE]") {
+                        try {
+                            const data = JSON.parse(line.slice(6));
+                            const content = data.choices[0]?.delta?.content || "";
+                            renderQueue += content;
+                        } catch (e) {}
+                    }
+                }
+            }
+            isReadingDone = true;
+            
+            return new Promise(resolve => {
+                const checkTimer = setInterval(() => {
+                    if (renderQueue.length === 0) {
+                        clearInterval(checkTimer);
+                        resolve(botReply);
+                    }
+                }, 50);
+            });
+        }
+
         async function sendMessage() {
             if (isGenerating) return;
             const text = inputEl.value.trim();
             if (!text) return;
 
-            // 1. 显示用户消息
             appendMsg("user", text);
             history.push({ role: "user", content: text });
+            saveHistoryToCookie();
             
-            // 清空并重置输入框
             inputEl.value = "";
             inputEl.style.height = "auto";
 
-            // 2. 准备请求
-            const provider = PROVIDERS[providerSel.value];
-            statusEl.textContent = `正在通过 ${provider.name} 生成...`;
             sendBtn.disabled = true;
             isGenerating = true;
 
-            // 3. 创建 AI 回复气泡和打字机光标
             const botMsgEl = appendMsg("bot", "");
             const cursor = document.createElement("span");
             cursor.className = "cursor-blink";
             botMsgEl.appendChild(cursor);
 
-            try {
-                const headers = { "Content-Type": "application/json" };
-                if (provider.apiKey) {
-                    headers["Authorization"] = `Bearer ${provider.apiKey}`;
-                }
+            const selectedVal = providerSel.value;
+            let providersToTry = [];
+            
+            if (selectedVal === "auto") {
+                providersToTry = [...PROVIDERS];
+            } else {
+                providersToTry = [PROVIDERS[selectedVal]];
+            }
 
-                const response = await fetch(`${provider.baseUrl}/chat/completions`, {
-                    method: "POST",
-                    headers: headers,
-                    body: JSON.stringify({
-                        model: provider.model,
-                        messages: history,
-                        stream: true // 开启流式输出
-                    })
-                });
+            let success = false;
+            let finalReply = "";
+            let lastError = null;
 
-                if (!response.ok) {
-                    throw new Error(`HTTP ${response.status}: ${await response.text()}`);
-                }
+            for (let i = 0; i < providersToTry.length; i++) {
+                const provider = providersToTry[i];
+                statusEl.textContent = `${provider.name} 生成中...`;
 
-                const reader = response.body.getReader();
-                const decoder = new TextDecoder("utf-8");
-                
-                let botReply = "";       // 完整的回复文本，用于存入历史
-                let renderQueue = "";    // 缓冲区：存放从网络收到的、还没显示出来的字
-                let isReadingDone = false;
-
-                // 4. 核心打字机引擎：每 25 毫秒从队列里取 1-2 个字符渲染
-                const typeTimer = setInterval(() => {
-                    if (renderQueue.length > 0) {
-                        const chunkSize = renderQueue.length > 20 ? 2 : 1; // 积压多时稍微加速
-                        const chars = renderQueue.slice(0, chunkSize);
-                        renderQueue = renderQueue.slice(chunkSize);
-                        botReply += chars;
-                        
-                        botMsgEl.textContent = botReply;
-                        botMsgEl.appendChild(cursor); // 保持光标在最后
-                        chatEl.scrollTop = chatEl.scrollHeight;
-                    } else if (isReadingDone) {
-                        // 网络流读完了，队列也空了，结束打字
-                        clearInterval(typeTimer);
-                        cursor.remove(); // 移除光标
-                        history.push({ role: "assistant", content: botReply });
-                        statusEl.textContent = "生成完毕";
-                        sendBtn.disabled = false;
-                        isGenerating = false;
+                try {
+                    if (i > 0) {
+                        botMsgEl.textContent = "";
+                        botMsgEl.appendChild(cursor);
                     }
-                }, 25);
 
-                // 5. 网络读取逻辑
-                while (true) {
-                    const { done, value } = await reader.read();
-                    if (done) break;
-
-                    const chunk = decoder.decode(value, { stream: true });
-                    const lines = chunk.split("\n");
-
-                    for (const line of lines) {
-                        if (line.startsWith("data: ") && line !== "data: [DONE]") {
-                            try {
-                                const data = JSON.parse(line.slice(6));
-                                const content = data.choices[0]?.delta?.content || "";
-                                // 将收到的字放入缓冲区，而不是直接显示
-                                renderQueue += content;
-                            } catch (e) {
-                                // 忽略半包 JSON 解析错误
-                            }
-                        }
-                    }
+                    finalReply = await requestAPI(provider, history, botMsgEl, cursor);
+                    success = true;
+                    break;
+                } catch (error) {
+                    lastError = error;
+                    if (i === providersToTry.length - 1) break;
+                    
+                    statusEl.textContent = `${provider.name} 失败，切换中...`;
+                    botMsgEl.textContent = `[切换渠道...]`;
+                    await new Promise(r => setTimeout(r, 500));
                 }
-                
-                // 标记网络读取结束
-                isReadingDone = true;
+            }
 
-            } catch (error) {
-                console.error(error);
-                statusEl.textContent = "请求出错";
-                sendBtn.disabled = false;
-                isGenerating = false;
-                
-                // 将气泡替换为错误提示
+            if (success) {
+                cursor.remove();
+                history.push({ role: "assistant", content: finalReply });
+                saveHistoryToCookie();
+                statusEl.textContent = "完成";
+            } else {
+                cursor.remove();
                 const errDiv = document.createElement("div");
                 errDiv.className = "msg err";
-                errDiv.textContent = `请求失败: ${error.message}`;
+                errDiv.textContent = `请求失败: ${lastError.message}`;
                 botMsgEl.replaceWith(errDiv);
-                
-                history.pop(); // 撤回刚才的用户提问
+                statusEl.textContent = "失败";
+                history.pop();
+                saveHistoryToCookie();
             }
+
+            sendBtn.disabled = false;
+            isGenerating = false;
         }
 
-        // 绑定事件
         sendBtn.addEventListener("click", sendMessage);
         inputEl.addEventListener("keydown", (e) => {
             if (e.key === "Enter" && !e.shiftKey) {
@@ -259,11 +289,12 @@
             }
         });
         
-        // 文本框高度自适应
         inputEl.addEventListener("input", () => {
             inputEl.style.height = "auto";
             inputEl.style.height = inputEl.scrollHeight + "px";
         });
+
+        loadHistoryFromCookie();
     </script>
 </body>
 </html>
