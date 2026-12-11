@@ -132,7 +132,6 @@ const THEME_KEY = 'agnes_theme';
 
 let history = [];
 let savedMedia = { image: [], video: [] };
-// 用来记录生成的成果（用于 PPT 导出）
 let generatedResults = []; 
 
 let busy = false;
@@ -260,9 +259,16 @@ async function doCreatePpt(filename, slides) {
     for (const s of slides) {
       const slide = pres.addSlide();
       slide.addText(s.title, { x: 0.5, y: 0.3, w: 9, h: 1, fontSize: 24, bold: true, color: '363636' });
+      
       if (s.imageUrl) {
+        try {
+          // 转换图片为 Base64 以避免 CORS 限制导致的空白
+          const base64Data = await urlToBase64(s.imageUrl);
+          slide.addImage({ data: base64Data, x: 5.5, y: 1.5, w: 4, h: 3, sizing: { type: 'contain', w: 4, h: 3 } });
+        } catch (e) {
+          slide.addText('(图片加载失败)', { x: 5.5, y: 2.5, w: 4, h: 1, fontSize: 12, color: '999999', align: 'center' });
+        }
         slide.addText((s.bullets || []).map(b => '• ' + b).join('\n'), { x: 0.5, y: 1.5, w: 4.5, h: 3.5, fontSize: 14, color: '555555', valign: 'top' });
-        try { slide.addImage({ path: s.imageUrl, x: 5.5, y: 1.5, w: 4, h: 3, sizing: { type: 'contain', w: 4, h: 3 } }); } catch (e) {}
       } else {
         slide.addText((s.bullets || []).map(b => '• ' + b).join('\n'), { x: 0.5, y: 1.5, w: 9, h: 3.5, fontSize: 16, color: '555555', valign: 'top' });
       }
@@ -276,46 +282,67 @@ async function doCreatePpt(filename, slides) {
   } catch (e) { return 'PPT生成失败：' + e.message; }
 }
 
-function exportResultsPPT() {
+// 将网络图片转为 Base64 (解决 PPT 导出空白)
+async function urlToBase64(url) {
+  const resp = await fetch(url);
+  const blob = await resp.blob();
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+}
+
+// 导出成果 PPT
+async function exportResultsPPT() {
   if (generatedResults.length === 0) {
     alert('当前没有生成任何成果（图片、视频、代码或 PPT），无法导出。');
     return;
   }
   
+  const btn = event.target;
+  btn.textContent = '生成中...';
+  btn.disabled = true;
+
   const pres = new PptxGenJS();
   
   let cover = pres.addSlide();
   cover.addText('AI 生成成果汇总', { x: 0.5, y: 2, w: 9, h: 1.5, fontSize: 36, bold: true, align: 'center', color: '333333' });
   cover.addText(new Date().toLocaleString(), { x: 0.5, y: 4, w: 9, h: 0.5, fontSize: 16, align: 'center', color: '666666' });
 
-  generatedResults.forEach((res, idx) => {
+  for (let i = 0; i < generatedResults.length; i++) {
+    const res = generatedResults[i];
     let slide = pres.addSlide();
     
     if (res.type === 'image') {
-      slide.addText(`成果 ${idx + 1}：生成的图片`, { x: 0.5, y: 0.3, w: 9, h: 0.8, fontSize: 20, bold: true, color: '333333' });
+      slide.addText(`成果 ${i + 1}：生成的图片`, { x: 0.5, y: 0.3, w: 9, h: 0.8, fontSize: 20, bold: true, color: '333333' });
       slide.addText(`提示词：${res.prompt}`, { x: 0.5, y: 1.2, w: 9, h: 1, fontSize: 14, color: '555555' });
       try { 
-        slide.addImage({ path: res.url, x: 1.5, y: 2.2, w: 7, h: 4, sizing: { type: 'contain', w: 7, h: 4 } }); 
+        const base64Data = await urlToBase64(res.url);
+        slide.addImage({ data: base64Data, x: 1.5, y: 2.2, w: 7, h: 4, sizing: { type: 'contain', w: 7, h: 4 } }); 
       } catch (e) {
         slide.addText('（图片加载失败或链接已过期）', { x: 0.5, y: 3, w: 9, h: 1, fontSize: 16, color: '999999', align: 'center' });
       }
     } 
     else if (res.type === 'video') {
-      slide.addText(`成果 ${idx + 1}：生成的视频`, { x: 0.5, y: 0.3, w: 9, h: 0.8, fontSize: 20, bold: true, color: '333333' });
+      slide.addText(`成果 ${i + 1}：生成的视频`, { x: 0.5, y: 0.3, w: 9, h: 0.8, fontSize: 20, bold: true, color: '333333' });
       slide.addText(`提示词：${res.prompt}`, { x: 0.5, y: 1.2, w: 9, h: 1, fontSize: 14, color: '555555' });
       slide.addText(`视频链接：${res.url}`, { x: 0.5, y: 2.2, w: 9, h: 1, fontSize: 14, color: '#0066cc' });
     }
     else if (res.type === 'code') {
-      slide.addText(`成果 ${idx + 1}：代码文件 (${res.filename})`, { x: 0.5, y: 0.3, w: 9, h: 0.8, fontSize: 20, bold: true, color: '333333' });
+      slide.addText(`成果 ${i + 1}：代码文件 (${res.filename})`, { x: 0.5, y: 0.3, w: 9, h: 0.8, fontSize: 20, bold: true, color: '333333' });
       slide.addText(res.code.slice(0, 1000), { x: 0.5, y: 1.2, w: 9, h: 4.5, fontSize: 12, fontFace: 'Courier New', color: '333333', valign: 'top', fill: 'f5f5f5' });
     }
     else if (res.type === 'ppt') {
-      slide.addText(`成果 ${idx + 1}：PPT 文件`, { x: 0.5, y: 0.3, w: 9, h: 0.8, fontSize: 20, bold: true, color: '333333' });
+      slide.addText(`成果 ${i + 1}：PPT 文件`, { x: 0.5, y: 0.3, w: 9, h: 0.8, fontSize: 20, bold: true, color: '333333' });
       slide.addText(`已生成文件：${res.filename}`, { x: 0.5, y: 1.2, w: 9, h: 1, fontSize: 16, color: '555555' });
     }
-  });
+  }
   
-  pres.writeFile({ fileName: '成果汇总报告.pptx' });
+  await pres.writeFile({ fileName: '成果汇总报告.pptx' });
+  btn.textContent = '导出成果 PPT';
+  btn.disabled = false;
 }
 
 function doWriteCode(filename, code) {
@@ -615,35 +642,4 @@ async function generateMedia(type) {
       }
 
       const videoId = submitData.video_id || submitData.id;
-      resultContainer.innerHTML = `<div class="loading-text">任务已提交 (ID: ${videoId})，正在生成中...</div>`;
-
-      let videoUrl = null;
-      for (let i = 0; i < 300; i++) {
-        await new Promise(r => setTimeout(r, 2000));
-        const pollResp = await fetch(`${API_ROOT}/agnesapi?video_id=${videoId}&model_name=agnes-video-2.5-flash`, {
-          headers: { 'Authorization': 'Bearer ' + API_KEY }
-        });
-        const pollData = await pollResp.json();
-
-        if (pollData.status === 'completed') {
-          videoUrl = pollData.url;
-          break;
-        } else if (pollData.status === 'failed') {
-          throw new Error(pollData.error?.message || '生成失败');
-        }
-        const progressText = pollData.progress != null ? ` (${pollData.progress}%)` : '';
-        resultContainer.innerHTML = `<div class="loading-text">生成中${progressText}... 已等待 ${(i+1)*2} 秒</div>`;
-      }
-
-      if (videoUrl) {
-        showMediaResult(type, videoUrl);
-        savedMedia.video.push({ prompt, url: videoUrl });
-        generatedResults.push({ type: 'video', prompt, url: videoUrl, time: Date.now() });
-        saveState();
-      } else {
-        throw new Error('轮询超时（已等待约 10 分钟），请稍后重试或检查任务状态');
-      }
-    }
-  } catch (e) {
-    resultContainer.innerHTML = `<div class="error">生成失败: ${e.message}</div>`;
-  } finally
+      resultContainer.innerHTML = `<div class="loading-text">
