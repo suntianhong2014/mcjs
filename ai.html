@@ -6,36 +6,107 @@
 <title>Agnes Agent · 联网/PPT/代码</title>
 <script src="https://cdn.jsdelivr.net/gh/gitbrent/pptxgenjs/dist/pptxgen.bundle.js"></script>
 <style>
+  /* 默认深色主题变量 */
+  :root {
+    --bg: #0a0f18;
+    --panel-bg: #121824;
+    --border: #1e293b;
+    --text: #e2e8f0;
+    --text-muted: #94a3b8;
+    --primary: #3b82f6;
+    --primary-hover: #2563eb;
+    --user-bg: #1e3a8a;
+    --bot-bg: #111827;
+    --code-bg: #0f172a;
+    --code-border: #1e293b;
+    --code-header-bg: #1e293b;
+    --success: #10b981;
+    --error: #ef4444;
+    --shadow: 0 2px 4px rgba(0,0,0,0.2);
+  }
+
+  /* 浅色主题变量覆盖 */
+  [data-theme="light"] {
+    --bg: #f8fafc;
+    --panel-bg: #ffffff;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --text-muted: #64748b;
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
+    --user-bg: #dbeafe;
+    --bot-bg: #ffffff;
+    --code-bg: #f1f5f9;
+    --code-border: #e2e8f0;
+    --code-header-bg: #e2e8f0;
+    --success: #059669;
+    --error: #dc2626;
+    --shadow: 0 1px 3px rgba(0,0,0,0.1);
+  }
+
+  /* 浅色模式下微调一些特定颜色 */
+  [data-theme="light"] .user { color: #1e3a8a; }
+  [data-theme="light"] .inline-code { color: #0284c7; }
+  [data-theme="light"] .tool-status { background: #fef3c7; color: #b45309; }
+  [data-theme="light"] .error { background: #fee2e2; border-color: #fca5a5; color: #b91c1c; }
+  [data-theme="light"] #downloadBar { background: #ecfdf5; border-color: #6ee7b7; }
+  [data-theme="light"] #cdnWarn { background: #fffbeb; border-color: #fcd34d; color: #b45309; }
+
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: system-ui, -apple-system, sans-serif; background: #0f0f0f; color: #e0e0e0; height: 100vh; display: flex; flex-direction: column; }
-  header { padding: 12px 16px; background: #1a1a1a; border-bottom: 1px solid #2a2a2a; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
-  header label { font-size: 13px; color: #888; }
-  select, button { background: #2a2a2a; color: #e0e0e0; border: 1px solid #3a3a3a; border-radius: 6px; padding: 6px 10px; font-size: 13px; cursor: pointer; }
-  select:focus { outline: none; border-color: #4a9eff; }
-  #chat { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+  body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; transition: background 0.3s, color 0.3s; }
+  
+  header { padding: 12px 16px; background: var(--panel-bg); border-bottom: 1px solid var(--border); display: flex; gap: 12px; align-items: center; flex-wrap: wrap; transition: background 0.3s, border-color 0.3s; }
+  header label { font-size: 13px; color: var(--text-muted); }
+  
+  select, button { background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; font-size: 13px; cursor: pointer; transition: all 0.2s; }
+  select:focus, button:focus { outline: none; border-color: var(--primary); }
+  button:hover { border-color: var(--primary); color: var(--primary); }
+  
+  #chat { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 16px; scroll-behavior: smooth; }
   .msg { max-width: 85%; padding: 12px 16px; border-radius: 12px; line-height: 1.6; font-size: 14px; }
-  .user { align-self: flex-end; background: #1e3a5f; white-space: pre-wrap; word-break: break-word; }
-  .assistant { align-self: flex-start; background: #1a1a1a; border: 1px solid #2a2a2a; }
-  .error { align-self: flex-start; background: #3a1a1a; border: 1px solid #5a2a2a; color: #ff8888; font-size: 13px; white-space: pre-wrap; }
-  .tool-status { align-self: flex-start; font-size: 12px; color: #f0a020; padding: 4px 12px; background: #1a1a0a; border-radius: 6px; }
-  #downloadBar { padding: 8px 16px; background: #10241a; border-top: 1px solid #2a5a3a; display: flex; gap: 8px; flex-wrap: wrap; }
-  .dl-btn { background: #2e7d32; color: #fff; border: 1px solid #4caf50; border-radius: 6px; padding: 6px 14px; font-size: 13px; cursor: pointer; }
-  .dl-btn:hover { background: #43a047; }
-  footer { padding: 12px 16px; background: #1a1a1a; border-top: 1px solid #2a2a2a; display: flex; gap: 8px; }
-  footer textarea { flex: 1; background: #0f0f0f; border: 1px solid #3a3a3a; border-radius: 8px; padding: 10px 14px; color: #e0e0e0; font-size: 14px; resize: none; font-family: inherit; }
-  footer textarea:focus { outline: none; border-color: #4a9eff; }
-  footer button { padding: 10px 24px; background: #4a9eff; color: #fff; border: none; border-radius: 8px; font-weight: 600; }
+  
+  .user { align-self: flex-end; background: var(--user-bg); white-space: pre-wrap; word-break: break-word; border-bottom-right-radius: 4px; color: #fff; transition: background 0.3s; }
+  .assistant { align-self: flex-start; background: var(--bot-bg); border: 1px solid var(--border); border-bottom-left-radius: 4px; box-shadow: var(--shadow); transition: all 0.3s; }
+  .error { align-self: flex-start; background: #3a1a1a; border: 1px solid #5a2a2a; color: #ff8888; font-size: 13px; white-space: pre-wrap; transition: all 0.3s; }
+  .tool-status { align-self: flex-start; font-size: 12px; color: #fbbf24; padding: 4px 12px; background: #1a1a0a; border-radius: 6px; transition: all 0.3s; }
+  
+  #downloadBar { padding: 8px 16px; background: #064e3b; border-top: 1px solid #047857; display: flex; gap: 8px; flex-wrap: wrap; transition: all 0.3s; }
+  .dl-btn { background: var(--success); color: #fff; border: none; border-radius: 6px; padding: 6px 14px; font-size: 13px; cursor: pointer; transition: background 0.2s; }
+  .dl-btn:hover { background: #059669; color: #fff; border: none; }
+  
+  footer { padding: 12px 16px; background: var(--panel-bg); border-top: 1px solid var(--border); display: flex; gap: 8px; transition: background 0.3s, border-color 0.3s; }
+  footer textarea { flex: 1; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; color: var(--text); font-size: 14px; resize: none; font-family: inherit; transition: all 0.3s; }
+  footer textarea:focus { outline: none; border-color: var(--primary); }
+  footer button { padding: 10px 24px; background: var(--primary); color: #fff; border: none; border-radius: 8px; font-weight: 600; transition: background 0.2s; }
+  footer button:hover { background: var(--primary-hover); color: #fff; }
   footer button:disabled { opacity: 0.5; cursor: not-allowed; }
 
-  .code-block { margin: 10px 0; border-radius: 8px; overflow: hidden; border: 1px solid #2a2a2a; background: #0d0d0d; }
-  .code-header { display: flex; justify-content: space-between; align-items: center; padding: 6px 12px; background: #1f1f1f; border-bottom: 1px solid #2a2a2a; font-size: 12px; color: #999; }
+  .code-block { margin: 10px 0; border-radius: 8px; overflow: hidden; border: 1px solid var(--code-border); background: var(--code-bg); transition: all 0.3s; }
+  .code-header { display: flex; justify-content: space-between; align-items: center; padding: 6px 12px; background: var(--code-header-bg); border-bottom: 1px solid var(--code-border); font-size: 12px; color: var(--text-muted); transition: all 0.3s; }
   .code-lang { font-family: monospace; text-transform: lowercase; }
-  .copy-btn { background: transparent; border: 1px solid #3a3a3a; color: #aaa; border-radius: 4px; padding: 2px 8px; font-size: 11px; cursor: pointer; transition: all 0.15s; }
-  .copy-btn:hover { background: #2a2a2a; color: #e0e0e0; border-color: #4a9eff; }
-  .copy-btn.copied { color: #4caf50; border-color: #4caf50; }
-  pre { margin: 0; padding: 12px; overflow-x: auto; font-family: 'SFMono-Regular', Consolas, monospace; font-size: 13px; line-height: 1.5; color: #d4d4d4; }
+  .copy-btn { background: transparent; border: 1px solid var(--border); color: var(--text-muted); border-radius: 4px; padding: 2px 8px; font-size: 11px; cursor: pointer; transition: all 0.2s; }
+  .copy-btn:hover { background: var(--border); color: var(--text); border-color: var(--primary); }
+  .copy-btn.copied { color: var(--success); border-color: var(--success); }
+  pre { margin: 0; padding: 12px; overflow-x: auto; font-family: 'SFMono-Regular', Consolas, monospace; font-size: 13px; line-height: 1.5; color: #cbd5e1; transition: color 0.3s; }
+  [data-theme="light"] pre { color: #334155; }
   pre code { font-family: inherit; }
-  .inline-code { background: #2a2a2a; padding: 2px 6px; border-radius: 4px; font-family: monospace; font-size: 13px; color: #f0a020; }
+  .inline-code { background: var(--border); padding: 2px 6px; border-radius: 4px; font-family: monospace; font-size: 13px; color: #38bdf8; transition: all 0.3s; }
+  
+  /* 丝滑蓝色光标 */
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0; }
+  }
+  .cursor-blink {
+    display: inline-block;
+    width: 6px;
+    height: 1.1em;
+    background-color: var(--primary);
+    vertical-align: text-bottom;
+    margin-left: 3px;
+    border-radius: 1px;
+    animation: blink 1s step-end infinite;
+  }
 </style>
 </head>
 <body>
@@ -47,40 +118,64 @@
     <option value="agnes-2.5-flash">agnes-2.5-flash</option>
   </select>
   <label style="margin-left:auto"><input type="checkbox" id="logToggle" checked> 工具日志</label>
-  <button id="keyBtn" title="配置搜索 API Key">🔑 搜索源</button>
+  <button id="keyBtn" title="配置搜索 API Key">搜索源</button>
+  <button id="themeBtn" onclick="toggleTheme()" style="padding: 6px 10px;">深色</button>
   <button onclick="clearChat()">清空对话</button>
 </header>
 
-<div id="keyPanel" style="display:flex;flex-direction:column;gap:8px;padding:10px 16px;background:#141414;border-bottom:1px solid #2a2a2a">
-  <div style="font-size:12px;color:#888">搜索 API（免费额度）：填了 Key 的会优先用；都不填则退回 DDG 代理。</div>
+<div id="keyPanel" style="display:flex;flex-direction:column;gap:8px;padding:10px 16px;background:var(--panel-bg);border-bottom:1px solid var(--border);transition: all 0.3s;">
+  <div style="font-size:12px;color:var(--text-muted)">搜索 API（免费额度）：填了 Key 的会优先用；都不填则退回 DDG 代理。</div>
   <input id="braveKey" type="password" placeholder="Brave Search API Key（brave.com 免费注册，2000次/月）"
-    style="width:100%;background:#0f0f0f;border:1px solid #3a3a3a;border-radius:6px;padding:8px;color:#e0e0e0;font-size:13px">
+    style="width:100%;background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:8px;color:var(--text);font-size:13px;transition: all 0.3s;">
   <input id="tavilyKey" type="password" value="tvly-2ZEMwo-pZ3N6hOD9w3zqJmIpl4Y2fvseqEgkpd4TojaYDITcy" placeholder="Tavily API Key（tavily.com 免费注册，1000次/月）"
-    style="width:100%;background:#0f0f0f;border:1px solid #3a3a3a;border-radius:6px;padding:8px;color:#e0e0e0;font-size:13px">
-  <div style="font-size:12px;color:#888">两个都填则轮流尝试（谁快用谁）。</div>
+    style="width:100%;background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:8px;color:var(--text);font-size:13px;transition: all 0.3s;">
+  <div style="font-size:12px;color:var(--text-muted)">两个都填则轮流尝试（谁快用谁）。</div>
 </div>
 
 <div id="chat"></div>
 
 <div id="downloadBar" style="display:none"></div>
-<div id="cdnWarn" style="display:none;padding:6px 16px;background:#3a2a1a;color:#ffb85c;font-size:12px;border-top:1px solid #5a4a2a">⚠️ PPT 库（PptxGenJS）未加载，PPT 生成功能暂不可用。请检查网络后刷新。</div>
+<div id="cdnWarn" style="display:none;padding:6px 16px;background:#3a2a1a;color:#fbbf24;font-size:12px;border-top:1px solid #5a4a2a;transition: all 0.3s;">PPT 库（PptxGenJS）未加载，PPT 生成功能暂不可用。请检查网络后刷新。</div>
 <footer>
   <textarea id="input" rows="2" placeholder="输入任务，例如：搜一下今天的AI新闻，然后做个PPT"></textarea>
   <button id="sendBtn" onclick="send()">发送</button>
 </footer>
 
 <script>
+// ================= 主题切换逻辑 =================
+(function initTheme() {
+  const savedTheme = localStorage.getItem('agnes_theme') || 'dark';
+  document.documentElement.setAttribute('data-theme', savedTheme);
+  updateThemeBtn(savedTheme);
+})();
+
+function toggleTheme() {
+  const current = document.documentElement.getAttribute('data-theme');
+  const next = current === 'light' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('agnes_theme', next);
+  updateThemeBtn(next);
+}
+
+function updateThemeBtn(theme) {
+  const btn = document.getElementById('themeBtn');
+  if (theme === 'light') {
+    btn.innerHTML = '浅色';
+  } else {
+    btn.innerHTML = '深色';
+  }
+}
+
+// ================= 原有业务逻辑 =================
 const STORAGE_KEY = 'agnes_agent_history_v2';
 const MAX_ROUNDS = 6;
 
-// PptxGenJS 加载监控：5 秒后若仍未加载则提示
 setTimeout(() => {
   if (typeof PptxGenJS === 'undefined') {
     document.getElementById('cdnWarn').style.display = 'block';
   }
 }, 5000);
 
-// ===== 搜索 API Key 配置（Brave / Tavily），存 localStorage =====
 const KEY_STORE = {
   get() {
     try { return JSON.parse(localStorage.getItem('search_keys')) || {}; }
@@ -94,10 +189,8 @@ const KEY_STORE = {
   const bk = document.getElementById('braveKey');
   const tk = document.getElementById('tavilyKey');
   const saved = KEY_STORE.get();
-  // localStorage 有值用 localStorage，否则用输入框里的预填默认值
   bk.value = saved.brave || bk.value;
   tk.value = saved.tavily || tk.value;
-  // 启动时把当前值（含预填）落盘，避免默认 Key 丢失
   KEY_STORE.set({ brave: bk.value.trim(), tavily: tk.value.trim() });
   btn.addEventListener('click', () => {
     panel.style.display = panel.style.display === 'none' ? 'flex' : 'none';
@@ -132,10 +225,6 @@ async function executeTool(name, args) {
   return result;
 }
 
-// 搜索降级链：allorigins → corsproxy → codetabs → 直接链接兜底（DDG html 搜索页）
-// 任何一步都保证不卡死，最终总能返回可点击的搜索链接
-// 带超时的 fetch：超时或网络错误返回 null，绝不卡死流程
-// opts 可选 { headers, body }
 async function fetchWithTimeout(url, ms, opts) {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), ms || 30000);
@@ -148,11 +237,10 @@ async function fetchWithTimeout(url, ms, opts) {
     return r;
   } catch (e) {
     clearTimeout(timer);
-    return null; // 超时/网络失败 → 交给上层降级
+    return null;
   }
 }
 
-// DDG html 搜索结果解析
 function parseDdgHtml(html) {
   const doc = new DOMParser().parseFromString(html, 'text/html');
   return [...doc.querySelectorAll('.result')].slice(0, 8).map((el, i) => {
@@ -162,7 +250,6 @@ function parseDdgHtml(html) {
   });
 }
 
-// Brave Search API
 async function searchBrave(key, query) {
   const r = await fetchWithTimeout('https://api.search.brave.com/res/v1/web/search?q=' +
     encodeURIComponent(query) + '&count=8', 15000, {
@@ -176,7 +263,6 @@ async function searchBrave(key, query) {
   return items.length ? items : null;
 }
 
-// Tavily Search API
 async function searchTavily(key, query) {
   const r = await fetchWithTimeout('https://api.tavily.com/search', 15000, {
     'Content-Type': 'application/json',
@@ -196,7 +282,6 @@ async function doSearch(query) {
   const ddgWebUrl = 'https://duckduckgo.com/?q=' + q;
   const keys = KEY_STORE.get();
 
-  // 第 1 层：专用搜索 API（Brave / Tavily）轮流试——最稳定
   const apiChain = [];
   if (keys.brave) apiChain.push({ name: 'Brave', fn: () => searchBrave(keys.brave, query) });
   if (keys.tavily) apiChain.push({ name: 'Tavily', fn: () => searchTavily(keys.tavily, query) });
@@ -209,7 +294,6 @@ async function doSearch(query) {
   }
   if (apiChain.length) addToolStatus('  [API] 均未命中，退回 DDG 代理');
 
-  // 第 2 层：DDG 经 CORS 代理（无 Key 时的免费兜底）
   const proxies = [
     { name: 'allorigins', url: u => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u) },
     { name: 'corsproxy', url: u => 'https://corsproxy.io/?url=' + encodeURIComponent(u) },
@@ -225,15 +309,13 @@ async function doSearch(query) {
   }
   addToolStatus('  ✗ 所有代理均未返回结果');
 
-  // 第 3 层：兜底——返回搜索链接，让模型基于已有知识继续（不卡死）
   addToolStatus('  → 返回搜索链接兜底');
   return '（搜索源暂时不可用，以下为可查看链接）\n' +
     'DuckDuckGo: ' + ddgWebUrl + '\n' +
     '请基于你已有的知识回答，或提示用户点击上方链接补充资料。';
 }
 
-// 待下载文件：session 内的用 blob url；跨刷新的用 base64 存 localStorage
-const pendingDownloads = [];      // {name, url, size, base64?, mime?}
+const pendingDownloads = [];
 const DL_STORE_KEY = 'agnes_agent_downloads_v1';
 
 function getStoredDownloads() {
@@ -244,13 +326,12 @@ function setStoredDownloads(list) {
   try { localStorage.setItem(DL_STORE_KEY, JSON.stringify(list)); }
   catch (e) { addToolStatus('  ✗ 文件持久化失败（可能超出 localStorage 容量）'); }
 }
-// 把文件 base64 持久化，刷新后仍可下载
 function persistFile(name, blob, mime) {
   return new Promise((resolve) => {
     const fr = new FileReader();
     fr.onload = () => {
       const b64 = String(fr.result).split(',')[1];
-      const list = getStoredDownloads().filter(f => f.name !== name); // 同名覆盖
+      const list = getStoredDownloads().filter(f => f.name !== name);
       list.push({ name, base64: b64, mime: mime || (blob && blob.type) || 'application/octet-stream', size: blob.size });
       setStoredDownloads(list);
       resolve(list);
@@ -259,7 +340,6 @@ function persistFile(name, blob, mime) {
     fr.readAsDataURL(blob);
   });
 }
-// 由 base64 重建可下载的 blob url
 function b64ToFileUrl(d) {
   const byteChars = atob(d.base64);
   const bytes = new Uint8Array(byteChars.length);
@@ -272,21 +352,20 @@ function renderDownloadBar() {
   if (!pendingDownloads.length) { bar.style.display = 'none'; bar.innerHTML = ''; return; }
   bar.style.display = 'block';
   bar.innerHTML = pendingDownloads.map((d, i) =>
-    `<button class="dl-btn" data-i="${i}">⬇ ${d.name}</button>`
+    `<button class="dl-btn" data-i="${i}">下载 ${d.name}</button>`
   ).join(' ');
   bar.querySelectorAll('.dl-btn').forEach(btn => {
-    if (btn.classList.contains('retry')) return; // 重试按钮有独立 onclick
+    if (btn.classList.contains('retry')) return;
     btn.addEventListener('click', () => {
       const d = pendingDownloads[+btn.dataset.i];
       if (!d || !d.url) { addToolStatus('  ✗ 该文件数据无效，请重新生成'); return; }
       const a = document.createElement('a');
       a.href = d.url; a.download = d.name; document.body.appendChild(a); a.click(); a.remove();
-      addToolStatus('  ⬇ 已触发下载：' + d.name + (d.size ? '（' + d.size + ' 字节）' : ''));
+      addToolStatus('  已触发下载：' + d.name + (d.size ? '（' + d.size + ' 字节）' : ''));
     });
   });
 }
 
-// 页面刷新后：把持久化的文件恢复成下载按钮
 (function restoreDownloads() {
   const stored = getStoredDownloads();
   if (!stored.length) return;
@@ -298,7 +377,6 @@ function renderDownloadBar() {
 
 function doCreatePpt(filename, slides) {
   const name = filename || 'output.pptx';
-  // 保留原始数据以便失败时重试
   const gen = async () => {
     if (typeof PptxGenJS === 'undefined') throw new Error('PptxGenJS 未加载（CDN 可能失败）');
     const pres = new PptxGenJS();
@@ -332,7 +410,7 @@ function addRetryButton(label, fn) {
   bar.style.display = 'block';
   const btn = document.createElement('button');
   btn.className = 'dl-btn retry';
-  btn.textContent = '🔄 重试：' + label;
+  btn.textContent = '重试：' + label;
   btn.onclick = () => { btn.remove(); fn(); };
   bar.appendChild(btn);
 }
@@ -421,7 +499,6 @@ function clearChat() {
   renderDownloadBar();
 }
 
-// ⚠️ 前端直调 Agnes API，Key 可见——请替换成你自己的 Key
 const AGNES_API_KEY = 'sk-IuhmULCPDgJy8ce95NinmxcYUMIg6LBwDYn0VNpkDHqC8oYV';
 const AGNES_API_URL = 'https://api.agnes-ai.cn/v1/chat/completions';
 
@@ -444,16 +521,47 @@ async function callAgnes(messages, attempt = 1) {
     const isRateLimit = resp.status === 429 || resp.status === 503 || /速率限制|rate.?limit/i.test(errText);
     if (isRateLimit && attempt < 3) {
       const wait = 1500 * Math.pow(2, attempt - 1);
-      addToolStatus('  ⏳ 限流/繁忙，' + wait + 'ms 后重试（' + attempt + '/3）');
+      addToolStatus('  限流/繁忙，' + wait + 'ms 后重试（' + attempt + '/3）');
       await new Promise(r => setTimeout(r, wait));
       return callAgnes(messages, attempt + 1);
     }
-    // 标记错误类型，供上层决定显示"炸了"或"卡了"
     const e = new Error(isRateLimit ? '炸了' : '卡了');
     e.rateLimit = isRateLimit;
     throw e;
   }
   return await resp.json();
+}
+
+function typeWriter(element, text, onComplete) {
+  const textSpan = document.createElement('span');
+  textSpan.style.whiteSpace = 'pre-wrap';
+  textSpan.style.wordBreak = 'break-word';
+  
+  const cursor = document.createElement('span');
+  cursor.className = 'cursor-blink';
+  
+  element.innerHTML = '';
+  element.appendChild(textSpan);
+  element.appendChild(cursor);
+
+  let index = 0;
+  
+  function frame() {
+    if (index < text.length) {
+      const chunkSize = text.length > 300 ? 4 : (text.length > 100 ? 2 : 1);
+      const chars = text.slice(index, index + chunkSize);
+      index += chunkSize;
+      
+      textSpan.appendChild(document.createTextNode(chars));
+      chatEl.scrollTop = chatEl.scrollHeight;
+      requestAnimationFrame(frame);
+    } else {
+      cursor.remove();
+      if (onComplete) onComplete();
+    }
+  }
+  
+  requestAnimationFrame(frame);
 }
 
 async function send() {
@@ -491,7 +599,6 @@ async function send() {
         continue;
       }
 
-      // 模型没调工具，直接文字回复
       addToolStatus('  （本轮未调用工具，模型直接回复）');
       finalText = msg.content || '(空响应)';
       history.push({ role: 'assistant', content: finalText });
@@ -499,16 +606,30 @@ async function send() {
       break;
     }
 
-    if (round >= MAX_ROUNDS) addMessage('assistant', '已达最大轮次，Agent 停止。', true);
-    else addMessage('assistant', finalText);
+    if (round >= MAX_ROUNDS) {
+      addMessage('assistant', '已达最大轮次，Agent 停止。', true);
+      busy = false;
+      sendBtn.disabled = false;
+    } else {
+      const div = document.createElement('div');
+      div.className = 'msg assistant';
+      chatEl.appendChild(div);
+      
+      typeWriter(div, finalText, () => {
+        renderContent(div, finalText);
+        chatEl.scrollTop = chatEl.scrollHeight;
+        busy = false;
+        sendBtn.disabled = false;
+        inputEl.focus();
+      });
+      return;
+    }
 
   } catch (e) {
-    // 限流类错误（炸了）提示 1 分钟后再试；其他错误显示"卡了"
     const msg = e.rateLimit ? (e.message + '，请 1 分钟后再试') : '卡了';
     addMessage('assistant', msg, true);
     if (history[history.length - 1]?.role === 'user') history.pop();
     saveHistory();
-  } finally {
     busy = false;
     sendBtn.disabled = false;
     inputEl.focus();
