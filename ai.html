@@ -642,4 +642,84 @@ async function generateMedia(type) {
       }
 
       const videoId = submitData.video_id || submitData.id;
-      resultContainer.innerHTML = `<div class="loading-text">
+      resultContainer.innerHTML = `<div class="loading-text">任务已提交 (ID: ${videoId})，正在生成中...</div>`;
+
+      let videoUrl = null;
+      for (let i = 0; i < 300; i++) {
+        await new Promise(r => setTimeout(r, 2000));
+        const pollResp = await fetch(`${API_ROOT}/agnesapi?video_id=${videoId}&model_name=agnes-video-2.5-flash`, {
+          headers: { 'Authorization': 'Bearer ' + API_KEY }
+        });
+        const pollData = await pollResp.json();
+
+        if (pollData.status === 'completed') {
+          videoUrl = pollData.url;
+          break;
+        } else if (pollData.status === 'failed') {
+          throw new Error(pollData.error?.message || '生成失败');
+        }
+        const progressText = pollData.progress != null ? ` (${pollData.progress}%)` : '';
+        resultContainer.innerHTML = `<div class="loading-text">生成中${progressText}... 已等待 ${(i+1)*2} 秒</div>`;
+      }
+
+      if (videoUrl) {
+        showMediaResult(type, videoUrl);
+        savedMedia.video.push({ prompt, url: videoUrl });
+        generatedResults.push({ type: 'video', prompt, url: videoUrl, time: Date.now() });
+        saveState();
+      } else {
+        throw new Error('轮询超时（已等待约 10 分钟），请稍后重试或检查任务状态');
+      }
+    }
+  } catch (e) {
+    resultContainer.innerHTML = `<div class="error">生成失败: ${e.message}</div>`;
+  } finally {
+    busy = false; sendBtn.disabled = false;
+  }
+}
+
+function showMediaResult(type, url) {
+  const container = document.getElementById(`${type}-result`);
+  container.innerHTML = '';
+  if (type === 'image') {
+    const img = document.createElement('img'); img.src = url;
+    const a = document.createElement('a'); a.href = url; a.download = 'agnes-image.png'; a.className = 'download-link'; a.textContent = '下载图片';
+    container.appendChild(img); container.appendChild(a);
+  } else {
+    const vid = document.createElement('video'); vid.src = url; vid.controls = true; vid.autoplay = true;
+    const a = document.createElement('a'); a.href = url; a.download = 'agnes-video.mp4'; a.className = 'download-link'; a.textContent = '下载视频';
+    container.appendChild(vid); container.appendChild(a);
+  }
+}
+
+// 页面加载时恢复所有记录
+async function restoreAll() {
+  loadState();
+  
+  // 恢复对话
+  for (const m of history) {
+    if (m.role === 'user') addMessage('user', m.content);
+    else if (m.role === 'assistant' && m.content) addMessage('assistant', m.content);
+  }
+  
+  // 恢复图片
+  if (savedMedia.image.length > 0) {
+    const latestImg = savedMedia.image[savedMedia.image.length - 1];
+    showMediaResult('image', latestImg.url);
+  }
+  
+  // 恢复视频
+  if (savedMedia.video.length > 0) {
+    const latestVid = savedMedia.video[savedMedia.video.length - 1];
+    showMediaResult('video', latestVid.url);
+  }
+}
+
+restoreAll();
+
+inputEl.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); }
+});
+</script>
+</body>
+</html>
