@@ -92,7 +92,7 @@
     <option value="agnes-2.5-flash">agnes-2.5-flash</option>
   </select>
   
-  <button class="action-btn" onclick="exportResultsPPT()">导出成果 PPT</button>
+  <button class="action-btn" onclick="exportResultsPPT()" id="exportBtn">导出成果 PPT</button>
   <button class="action-btn" onclick="toggleTheme()" style="display:flex; align-items:center; gap:4px;">切换主题</button>
   <button class="action-btn" onclick="clearAll()">清空全部</button>
 </header>
@@ -127,7 +127,8 @@ const API_KEY = 'sk-IuhmULCPDgJy8ce95NinmxcYUMIg6LBwDYn0VNpkDHqC8oYV';
 const API_BASE = 'https://api.agnes-ai.cn/v1'; 
 const API_ROOT = 'https://api.agnes-ai.cn';
 
-const STORAGE_KEY = 'agnes_workspace_history_v4';
+// 版本号更新为 v6，强制抛弃旧的历史脏数据
+const STORAGE_KEY = 'agnes_workspace_history_v6';
 const THEME_KEY = 'agnes_theme';
 
 let history = [];
@@ -147,6 +148,9 @@ if (localStorage.getItem(THEME_KEY) === 'light') {
 }
 
 function saveState() {
+  // 限制最多保存 20 条，防止无限膨胀
+  if (generatedResults.length > 20) generatedResults = generatedResults.slice(-20);
+  if (history.length > 50) history = history.slice(-50);
   localStorage.setItem(STORAGE_KEY, JSON.stringify({ history, savedMedia, generatedResults }));
 }
 
@@ -258,19 +262,18 @@ async function doCreatePpt(filename, slides) {
     const pres = new PptxGenJS();
     for (const s of slides) {
       const slide = pres.addSlide();
-      slide.addText(s.title, { x: 0.5, y: 0.3, w: 9, h: 1, fontSize: 24, bold: true, color: '363636' });
+      slide.addText(s.title || '未命名标题', { x: 0.5, y: 0.3, w: 9, h: 1, fontSize: 24, bold: true, color: '363636' });
       
       if (s.imageUrl) {
         try {
-          // 转换图片为 Base64 以避免 CORS 限制导致的空白
           const base64Data = await urlToBase64(s.imageUrl);
           slide.addImage({ data: base64Data, x: 5.5, y: 1.5, w: 4, h: 3, sizing: { type: 'contain', w: 4, h: 3 } });
         } catch (e) {
           slide.addText('(图片加载失败)', { x: 5.5, y: 2.5, w: 4, h: 1, fontSize: 12, color: '999999', align: 'center' });
         }
-        slide.addText((s.bullets || []).map(b => '• ' + b).join('\n'), { x: 0.5, y: 1.5, w: 4.5, h: 3.5, fontSize: 14, color: '555555', valign: 'top' });
+        slide.addText((s.bullets || ['无内容']).map(b => '• ' + b).join('\n'), { x: 0.5, y: 1.5, w: 4.5, h: 3.5, fontSize: 14, color: '555555', valign: 'top' });
       } else {
-        slide.addText((s.bullets || []).map(b => '• ' + b).join('\n'), { x: 0.5, y: 1.5, w: 9, h: 3.5, fontSize: 16, color: '555555', valign: 'top' });
+        slide.addText((s.bullets || ['无内容']).map(b => '• ' + b).join('\n'), { x: 0.5, y: 1.5, w: 9, h: 3.5, fontSize: 16, color: '555555', valign: 'top' });
       }
     }
     pres.writeFile({ fileName: filename || 'output.pptx' });
@@ -282,7 +285,6 @@ async function doCreatePpt(filename, slides) {
   } catch (e) { return 'PPT生成失败：' + e.message; }
 }
 
-// 将网络图片转为 Base64 (解决 PPT 导出空白)
 async function urlToBase64(url) {
   const resp = await fetch(url);
   const blob = await resp.blob();
@@ -294,16 +296,18 @@ async function urlToBase64(url) {
   });
 }
 
-// 导出成果 PPT
 async function exportResultsPPT() {
   if (generatedResults.length === 0) {
     alert('当前没有生成任何成果（图片、视频、代码或 PPT），无法导出。');
     return;
   }
   
-  const btn = event.target;
+  const btn = document.getElementById('exportBtn');
   btn.textContent = '生成中...';
   btn.disabled = true;
+
+  // 仅取最近 10 条，防止数据量过大导致崩溃
+  const exportList = generatedResults.slice(-10);
 
   const pres = new PptxGenJS();
   
@@ -311,13 +315,13 @@ async function exportResultsPPT() {
   cover.addText('AI 生成成果汇总', { x: 0.5, y: 2, w: 9, h: 1.5, fontSize: 36, bold: true, align: 'center', color: '333333' });
   cover.addText(new Date().toLocaleString(), { x: 0.5, y: 4, w: 9, h: 0.5, fontSize: 16, align: 'center', color: '666666' });
 
-  for (let i = 0; i < generatedResults.length; i++) {
-    const res = generatedResults[i];
+  for (let i = 0; i < exportList.length; i++) {
+    const res = exportList[i];
     let slide = pres.addSlide();
     
     if (res.type === 'image') {
       slide.addText(`成果 ${i + 1}：生成的图片`, { x: 0.5, y: 0.3, w: 9, h: 0.8, fontSize: 20, bold: true, color: '333333' });
-      slide.addText(`提示词：${res.prompt}`, { x: 0.5, y: 1.2, w: 9, h: 1, fontSize: 14, color: '555555' });
+      slide.addText(`提示词：${res.prompt || '无'}`, { x: 0.5, y: 1.2, w: 9, h: 1, fontSize: 14, color: '555555' });
       try { 
         const base64Data = await urlToBase64(res.url);
         slide.addImage({ data: base64Data, x: 1.5, y: 2.2, w: 7, h: 4, sizing: { type: 'contain', w: 7, h: 4 } }); 
@@ -327,16 +331,16 @@ async function exportResultsPPT() {
     } 
     else if (res.type === 'video') {
       slide.addText(`成果 ${i + 1}：生成的视频`, { x: 0.5, y: 0.3, w: 9, h: 0.8, fontSize: 20, bold: true, color: '333333' });
-      slide.addText(`提示词：${res.prompt}`, { x: 0.5, y: 1.2, w: 9, h: 1, fontSize: 14, color: '555555' });
+      slide.addText(`提示词：${res.prompt || '无'}`, { x: 0.5, y: 1.2, w: 9, h: 1, fontSize: 14, color: '555555' });
       slide.addText(`视频链接：${res.url}`, { x: 0.5, y: 2.2, w: 9, h: 1, fontSize: 14, color: '#0066cc' });
     }
     else if (res.type === 'code') {
-      slide.addText(`成果 ${i + 1}：代码文件 (${res.filename})`, { x: 0.5, y: 0.3, w: 9, h: 0.8, fontSize: 20, bold: true, color: '333333' });
-      slide.addText(res.code.slice(0, 1000), { x: 0.5, y: 1.2, w: 9, h: 4.5, fontSize: 12, fontFace: 'Courier New', color: '333333', valign: 'top', fill: 'f5f5f5' });
+      slide.addText(`成果 ${i + 1}：代码文件 (${res.filename || 'code.txt'})`, { x: 0.5, y: 0.3, w: 9, h: 0.8, fontSize: 20, bold: true, color: '333333' });
+      slide.addText((res.code || '').slice(0, 1000), { x: 0.5, y: 1.2, w: 9, h: 4.5, fontSize: 12, fontFace: 'Courier New', color: '333333', valign: 'top', fill: 'f5f5f5' });
     }
     else if (res.type === 'ppt') {
       slide.addText(`成果 ${i + 1}：PPT 文件`, { x: 0.5, y: 0.3, w: 9, h: 0.8, fontSize: 20, bold: true, color: '333333' });
-      slide.addText(`已生成文件：${res.filename}`, { x: 0.5, y: 1.2, w: 9, h: 1, fontSize: 16, color: '555555' });
+      slide.addText(`已生成文件：${res.filename || 'output.pptx'}`, { x: 0.5, y: 1.2, w: 9, h: 1, fontSize: 16, color: '555555' });
     }
   }
   
@@ -692,23 +696,19 @@ function showMediaResult(type, url) {
   }
 }
 
-// 页面加载时恢复所有记录
 async function restoreAll() {
   loadState();
   
-  // 恢复对话
   for (const m of history) {
     if (m.role === 'user') addMessage('user', m.content);
     else if (m.role === 'assistant' && m.content) addMessage('assistant', m.content);
   }
   
-  // 恢复图片
   if (savedMedia.image.length > 0) {
     const latestImg = savedMedia.image[savedMedia.image.length - 1];
     showMediaResult('image', latestImg.url);
   }
   
-  // 恢复视频
   if (savedMedia.video.length > 0) {
     const latestVid = savedMedia.video[savedMedia.video.length - 1];
     showMediaResult('video', latestVid.url);
