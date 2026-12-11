@@ -92,8 +92,9 @@
     <option value="agnes-2.5-flash">agnes-2.5-flash</option>
   </select>
   
+  <button class="action-btn" onclick="exportCurrentPPT()">导出 PPT</button>
   <button class="action-btn" onclick="toggleTheme()" style="display:flex; align-items:center; gap:4px;">切换主题</button>
-  <button class="action-btn" onclick="clearChat()">清空对话</button>
+  <button class="action-btn" onclick="clearAll()">清空全部</button>
 </header>
 
 <div id="main-content">
@@ -122,14 +123,14 @@
 </footer>
 
 <script>
-// 已为你填入 Key
 const API_KEY = 'sk-IuhmULCPDgJy8ce95NinmxcYUMIg6LBwDYn0VNpkDHqC8oYV';
 const API_BASE = 'https://api.agnes-ai.cn/v1'; 
-const API_ROOT = 'https://api.agnes-ai.cn'; // 用于视频查询接口
+const API_ROOT = 'https://api.agnes-ai.cn';
 
-const STORAGE_KEY = 'agnes_workspace_history_v2';
+const STORAGE_KEY = 'agnes_workspace_history_v4';
 const THEME_KEY = 'agnes_theme';
 let history = [];
+let savedMedia = { image: [], video: [] };
 let busy = false;
 let currentMode = 'agent'; 
 
@@ -138,8 +139,35 @@ const inputEl = document.getElementById('input');
 const sendBtn = document.getElementById('sendBtn');
 const modelSelect = document.getElementById('modelSelect');
 
+// 初始化主题
 if (localStorage.getItem(THEME_KEY) === 'light') {
   document.body.classList.add('light-theme');
+}
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({ history, savedMedia }));
+}
+
+function loadState() {
+  const data = localStorage.getItem(STORAGE_KEY);
+  if (!data) return;
+  try {
+    const parsed = JSON.parse(data);
+    history = parsed.history || [];
+    savedMedia = parsed.savedMedia || { image: [], video: [] };
+  } catch (e) {
+    console.error('解析本地存储失败', e);
+  }
+}
+
+function clearAll() {
+  if (!confirm('确定要清空所有聊天记录和生成的媒体吗？')) return;
+  history = [];
+  savedMedia = { image: [], video: [] };
+  chatEl.innerHTML = '';
+  document.getElementById('image-result').innerHTML = '';
+  document.getElementById('video-result').innerHTML = '';
+  localStorage.removeItem(STORAGE_KEY);
 }
 
 function toggleTheme() {
@@ -210,6 +238,11 @@ async function doGenerateImage(prompt) {
     const data = await resp.json();
     const url = data.data[0].url;
     addToolStatus('生图完成');
+    
+    // 记录媒体
+    savedMedia.image.push({ prompt, url });
+    saveState();
+
     return `图片生成成功。URL: ${url}`;
   } catch (e) {
     return '图片生成失败：' + e.message;
@@ -232,6 +265,28 @@ async function doCreatePpt(filename, slides) {
     pres.writeFile({ fileName: filename || 'output.pptx' });
     return 'PPT已生成并开始下载。';
   } catch (e) { return 'PPT生成失败：' + e.message; }
+}
+
+function exportCurrentPPT() {
+  if (history.length === 0) {
+    alert('当前没有对话内容，无法导出 PPT。');
+    return;
+  }
+  
+  const pres = new PptxGenJS();
+  let slide = pres.addSlide();
+  slide.addText('对话记录导出', { x: 0.5, y: 0.5, w: 9, h: 1, fontSize: 32, bold: true, align: 'center' });
+  
+  history.forEach((m, idx) => {
+    if (m.role === 'tool') return;
+    let s = pres.addSlide();
+    let roleName = m.role === 'user' ? '用户' : 'AI';
+    s.addText(`${roleName} 发言 (${idx + 1})`, { x: 0.5, y: 0.3, w: 9, h: 0.8, fontSize: 20, bold: true, color: '333333' });
+    let content = m.content || (m.tool_calls ? '（调用了工具）' : '');
+    s.addText(content.slice(0, 800), { x: 0.5, y: 1.2, w: 9, h: 4, fontSize: 14, color: '555555', valign: 'top' });
+  });
+  
+  pres.writeFile({ fileName: '对话导出.pptx' });
 }
 
 function doWriteCode(filename, code) {
@@ -349,8 +404,6 @@ function addToolStatus(text) {
   chatEl.appendChild(div); chatEl.scrollTop = chatEl.scrollHeight;
 }
 
-function clearChat() { history = []; chatEl.innerHTML = ''; localStorage.removeItem(STORAGE_KEY); }
-
 async function callAgnesStream(messages) {
   const resp = await fetch(`${API_BASE}/chat/completions`, {
     method: 'POST',
@@ -453,6 +506,7 @@ async function sendAgent() {
   busy = true; sendBtn.disabled = true; inputEl.value = '';
   addMessage('user', text);
   history.push({ role: 'user', content: text });
+  saveState();
 
   let round = 0;
   try {
@@ -469,6 +523,7 @@ async function sendAgent() {
           addToolStatus('工具返回：' + result.slice(0, 50) + '...');
           history.push({ role: 'tool', tool_call_id: tc.id, content: result });
         }
+        saveState();
         continue; 
       }
       break;
@@ -500,6 +555,8 @@ async function generateMedia(type) {
       const url = data.data?.[0]?.url || data.url;
       if (url) {
         showMediaResult(type, url);
+        savedMedia.image.push({ prompt, url });
+        saveState();
       } else {
         throw new Error('未获取到图片链接');
       }
@@ -527,7 +584,6 @@ async function generateMedia(type) {
       resultContainer.innerHTML = `<div class="loading-text">任务已提交 (ID: ${videoId})，正在生成中...</div>`;
 
       let videoUrl = null;
-      // 轮询 300 次，每次间隔 2 秒（总时长约 10 分钟）
       for (let i = 0; i < 300; i++) {
         await new Promise(r => setTimeout(r, 2000));
         const pollResp = await fetch(`${API_ROOT}/agnesapi?video_id=${videoId}&model_name=agnes-video-2.5-flash`, {
@@ -547,6 +603,8 @@ async function generateMedia(type) {
 
       if (videoUrl) {
         showMediaResult(type, videoUrl);
+        savedMedia.video.push({ prompt, url: videoUrl });
+        saveState();
       } else {
         throw new Error('轮询超时（已等待约 10 分钟），请稍后重试或检查任务状态');
       }
@@ -571,6 +629,31 @@ function showMediaResult(type, url) {
     container.appendChild(vid); container.appendChild(a);
   }
 }
+
+// 页面加载时恢复所有记录
+async function restoreAll() {
+  loadState();
+  
+  // 恢复聊天内容
+  for (const m of history) {
+    if (m.role === 'user') addMessage('user', m.content);
+    else if (m.role === 'assistant' && m.content) addMessage('assistant', m.content);
+  }
+  
+  // 恢复生成图片（显示最新一张）
+  if (savedMedia.image.length > 0) {
+    const latestImg = savedMedia.image[savedMedia.image.length - 1];
+    showMediaResult('image', latestImg.url);
+  }
+  
+  // 恢复生成视频（显示最新一个）
+  if (savedMedia.video.length > 0) {
+    const latestVid = savedMedia.video[savedMedia.video.length - 1];
+    showMediaResult('video', latestVid.url);
+  }
+}
+
+restoreAll();
 
 inputEl.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); }
