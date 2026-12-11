@@ -3,427 +3,246 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Agnes Agent · 联网/PPT/代码</title>
+<title>sth ai agent</title>
 <script src="https://cdn.jsdelivr.net/gh/gitbrent/pptxgenjs/dist/pptxgen.bundle.js"></script>
 <style>
-  /* 默认深色主题变量 */
   :root {
-    --bg: #0a0f18;
-    --panel-bg: #121824;
-    --border: #1e293b;
-    --text: #e2e8f0;
-    --text-muted: #94a3b8;
-    --primary: #3b82f6;
-    --primary-hover: #2563eb;
-    --user-bg: #1e3a8a;
-    --bot-bg: #111827;
-    --code-bg: #0f172a;
-    --code-border: #1e293b;
-    --code-header-bg: #1e293b;
-    --success: #10b981;
-    --error: #ef4444;
-    --shadow: 0 2px 4px rgba(0,0,0,0.2);
+    --bg: #0f0f0f; --panel-bg: #1a1a1a; --border: #2a2a2a;
+    --text: #e0e0e0; --text-dim: #888; --accent: #4a9eff;
+    --user-bg: #1e3a5f; --error-bg: #3a1a1a; --error-border: #5a2a2a; --error-text: #ff8888;
+    --tool-bg: #1a1a0a; --tool-text: #f0a020; --input-bg: #0f0f0f;
   }
-
-  /* 浅色主题变量覆盖 */
-  [data-theme="light"] {
-    --bg: #f8fafc;
-    --panel-bg: #ffffff;
-    --border: #e2e8f0;
-    --text: #0f172a;
-    --text-muted: #64748b;
-    --primary: #2563eb;
-    --primary-hover: #1d4ed8;
-    --user-bg: #dbeafe;
-    --bot-bg: #ffffff;
-    --code-bg: #f1f5f9;
-    --code-border: #e2e8f0;
-    --code-header-bg: #e2e8f0;
-    --success: #059669;
-    --error: #dc2626;
-    --shadow: 0 1px 3px rgba(0,0,0,0.1);
+  .light-theme {
+    --bg: #f5f5f5; --panel-bg: #ffffff; --border: #e0e0e0;
+    --text: #333333; --text-dim: #666; --accent: #0066cc;
+    --user-bg: #d9eaff; --error-bg: #ffe6e6; --error-border: #ffcccc; --error-text: #cc0000;
+    --tool-bg: #fff8e1; --tool-text: #b7791f; --input-bg: #ffffff;
   }
-
-  /* 浅色模式下微调一些特定颜色 */
-  [data-theme="light"] .user { color: #1e3a8a; }
-  [data-theme="light"] .inline-code { color: #0284c7; }
-  [data-theme="light"] .tool-status { background: #fef3c7; color: #b45309; }
-  [data-theme="light"] .error { background: #fee2e2; border-color: #fca5a5; color: #b91c1c; }
-  [data-theme="light"] #downloadBar { background: #ecfdf5; border-color: #6ee7b7; }
-  [data-theme="light"] #cdnWarn { background: #fffbeb; border-color: #fcd34d; color: #b45309; }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; transition: background 0.3s, color 0.3s; }
   
-  header { padding: 12px 16px; background: var(--panel-bg); border-bottom: 1px solid var(--border); display: flex; gap: 12px; align-items: center; flex-wrap: wrap; transition: background 0.3s, border-color 0.3s; }
-  header label { font-size: 13px; color: var(--text-muted); }
+  header { padding: 12px 16px; background: var(--panel-bg); border-bottom: 1px solid var(--border); display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .tabs { display: flex; gap: 8px; background: var(--bg); padding: 4px; border-radius: 8px; border: 1px solid var(--border); }
+  .tab-btn { background: transparent; border: none; color: var(--text-dim); padding: 6px 16px; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 500; transition: 0.2s; }
+  .tab-btn.active { background: var(--panel-bg); color: var(--text); box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
   
-  select, button { background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; font-size: 13px; cursor: pointer; transition: all 0.2s; }
-  select:focus, button:focus { outline: none; border-color: var(--primary); }
-  button:hover { border-color: var(--primary); color: var(--primary); }
+  select, .action-btn { background: var(--input-bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; font-size: 13px; cursor: pointer; }
   
-  #chat { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 16px; scroll-behavior: smooth; }
-  .msg { max-width: 85%; padding: 12px 16px; border-radius: 12px; line-height: 1.6; font-size: 14px; }
+  #main-content { flex: 1; display: flex; flex-direction: column; overflow: hidden; position: relative; }
+  .panel { display: none; flex-direction: column; height: 100%; overflow-y: auto; padding: 20px; }
+  .panel.active { display: flex; }
+
+  #chat { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; padding-bottom: 20px; }
   
-  .user { align-self: flex-end; background: var(--user-bg); white-space: pre-wrap; word-break: break-word; border-bottom-right-radius: 4px; color: #fff; transition: background 0.3s; }
-  .assistant { align-self: flex-start; background: var(--bot-bg); border: 1px solid var(--border); border-bottom-left-radius: 4px; box-shadow: var(--shadow); transition: all 0.3s; }
-  .error { align-self: flex-start; background: #3a1a1a; border: 1px solid #5a2a2a; color: #ff8888; font-size: 13px; white-space: pre-wrap; transition: all 0.3s; }
-  .tool-status { align-self: flex-start; font-size: 12px; color: #fbbf24; padding: 4px 12px; background: #1a1a0a; border-radius: 6px; transition: all 0.3s; }
+  .msg-wrapper { display: flex; align-items: flex-start; gap: 8px; position: relative; }
+  .msg-wrapper.user { align-self: flex-end; flex-direction: row-reverse; }
+  .msg-wrapper.assistant { align-self: flex-start; }
   
-  #downloadBar { padding: 8px 16px; background: #064e3b; border-top: 1px solid #047857; display: flex; gap: 8px; flex-wrap: wrap; transition: all 0.3s; }
-  .dl-btn { background: var(--success); color: #fff; border: none; border-radius: 6px; padding: 6px 14px; font-size: 13px; cursor: pointer; transition: background 0.2s; }
-  .dl-btn:hover { background: #059669; color: #fff; border: none; }
+  .msg { max-width: 85%; padding: 12px 16px; border-radius: 12px; line-height: 1.6; font-size: 14px; position: relative; }
+  .user .msg { background: var(--user-bg); white-space: pre-wrap; word-break: break-word; }
+  .assistant .msg { background: var(--panel-bg); border: 1px solid var(--border); }
   
-  footer { padding: 12px 16px; background: var(--panel-bg); border-top: 1px solid var(--border); display: flex; gap: 8px; transition: background 0.3s, border-color 0.3s; }
-  footer textarea { flex: 1; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; color: var(--text); font-size: 14px; resize: none; font-family: inherit; transition: all 0.3s; }
-  footer textarea:focus { outline: none; border-color: var(--primary); }
-  footer button { padding: 10px 24px; background: var(--primary); color: #fff; border: none; border-radius: 8px; font-weight: 600; transition: background 0.2s; }
-  footer button:hover { background: var(--primary-hover); color: #fff; }
+  .delete-btn { 
+    display: none; background: transparent; border: none; color: var(--text-dim); 
+    font-size: 16px; cursor: pointer; padding: 4px; border-radius: 4px; 
+  }
+  .delete-btn:hover { color: var(--error-text); background: var(--border); }
+  .msg-wrapper:hover .delete-btn { display: block; }
+
+  .error { align-self: flex-start; background: var(--error-bg); border: 1px solid var(--error-border); color: var(--error-text); font-size: 13px; white-space: pre-wrap; padding: 12px 16px; border-radius: 12px; max-width: 85%; }
+  .tool-status { align-self: flex-start; font-size: 12px; color: var(--tool-text); padding: 4px 12px; background: var(--tool-bg); border-radius: 6px; }
+  
+  .code-block { margin: 10px 0; border-radius: 8px; overflow: hidden; border: 1px solid var(--border); background: var(--input-bg); }
+  .code-header { display: flex; justify-content: space-between; align-items: center; padding: 6px 12px; background: var(--panel-bg); border-bottom: 1px solid var(--border); font-size: 12px; color: var(--text-dim); }
+  .copy-btn { background: transparent; border: 1px solid var(--border); color: var(--text-dim); border-radius: 4px; padding: 2px 8px; font-size: 11px; cursor: pointer; }
+  pre { margin: 0; padding: 12px; overflow-x: auto; font-family: monospace; font-size: 13px; line-height: 1.5; color: var(--text); }
+  .inline-code { background: var(--border); padding: 2px 6px; border-radius: 4px; font-family: monospace; color: var(--tool-text); }
+
+  .cursor-blink { display: inline-block; width: 6px; height: 15px; background: var(--text); vertical-align: middle; margin-left: 4px; animation: blink 1s step-end infinite; }
+  @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+
+  footer { padding: 12px 16px; background: var(--panel-bg); border-top: 1px solid var(--border); display: flex; gap: 8px; }
+  footer textarea { flex: 1; background: var(--input-bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; color: var(--text); font-size: 14px; resize: none; font-family: inherit; }
+  footer textarea:focus { outline: none; border-color: var(--accent); }
+  footer button { padding: 10px 24px; background: var(--accent); color: #fff; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; }
   footer button:disabled { opacity: 0.5; cursor: not-allowed; }
 
-  .code-block { margin: 10px 0; border-radius: 8px; overflow: hidden; border: 1px solid var(--code-border); background: var(--code-bg); transition: all 0.3s; }
-  .code-header { display: flex; justify-content: space-between; align-items: center; padding: 6px 12px; background: var(--code-header-bg); border-bottom: 1px solid var(--code-border); font-size: 12px; color: var(--text-muted); transition: all 0.3s; }
-  .code-lang { font-family: monospace; text-transform: lowercase; }
-  .copy-btn { background: transparent; border: 1px solid var(--border); color: var(--text-muted); border-radius: 4px; padding: 2px 8px; font-size: 11px; cursor: pointer; transition: all 0.2s; }
-  .copy-btn:hover { background: var(--border); color: var(--text); border-color: var(--primary); }
-  .copy-btn.copied { color: var(--success); border-color: var(--success); }
-  pre { margin: 0; padding: 12px; overflow-x: auto; font-family: 'SFMono-Regular', Consolas, monospace; font-size: 13px; line-height: 1.5; color: #cbd5e1; transition: color 0.3s; }
-  [data-theme="light"] pre { color: #334155; }
-  pre code { font-family: inherit; }
-  .inline-code { background: var(--border); padding: 2px 6px; border-radius: 4px; font-family: monospace; font-size: 13px; color: #38bdf8; transition: all 0.3s; }
-  
-  /* 丝滑蓝色光标 */
-  @keyframes blink {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0; }
-  }
-  .cursor-blink {
-    display: inline-block;
-    width: 6px;
-    height: 1.1em;
-    background-color: var(--primary);
-    vertical-align: text-bottom;
-    margin-left: 3px;
-    border-radius: 1px;
-    animation: blink 1s step-end infinite;
-  }
+  .media-result { margin-top: 20px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+  .media-result img, .media-result video { max-width: 100%; max-height: 60vh; border-radius: 8px; border: 1px solid var(--border); box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+  .download-link { display: inline-block; padding: 8px 16px; background: #2a6a2a; color: #fff; border-radius: 6px; text-decoration: none; font-weight: bold; font-size: 14px; }
+  .download-link:hover { background: #3a7a3a; }
+  .loading-text { color: var(--tool-text); font-size: 14px; animation: pulse 1.5s infinite; }
+  @keyframes pulse { 0% { opacity: 0.6; } 50% { opacity: 1; } 100% { opacity: 0.6; } }
 </style>
 </head>
 <body>
 
 <header>
-  <label>模型：</label>
-  <select id="modelSelect">
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('agent')">Agent 模式</button>
+    <button class="tab-btn" onclick="switchTab('image')">生图模式</button>
+    <button class="tab-btn" onclick="switchTab('video')">视频模式</button>
+  </div>
+  
+  <div style="flex:1"></div>
+  
+  <select id="modelSelect" style="display: block;">
     <option value="agnes-3.0-flash">agnes-3.0-flash</option>
     <option value="agnes-2.5-flash">agnes-2.5-flash</option>
   </select>
-  <label style="margin-left:auto"><input type="checkbox" id="logToggle" checked> 工具日志</label>
-  <button id="keyBtn" title="配置搜索 API Key">搜索源</button>
-  <button id="themeBtn" onclick="toggleTheme()" style="padding: 6px 10px;">深色</button>
-  <button onclick="clearChat()">清空对话</button>
+  
+  <button class="action-btn" onclick="toggleTheme()" style="display:flex; align-items:center; gap:4px;">切换主题</button>
+  <button class="action-btn" onclick="clearChat()">清空对话</button>
 </header>
 
-<div id="keyPanel" style="display:flex;flex-direction:column;gap:8px;padding:10px 16px;background:var(--panel-bg);border-bottom:1px solid var(--border);transition: all 0.3s;">
-  <div style="font-size:12px;color:var(--text-muted)">搜索 API（免费额度）：填了 Key 的会优先用；都不填则退回 DDG 代理。</div>
-  <input id="braveKey" type="password" placeholder="Brave Search API Key（brave.com 免费注册，2000次/月）"
-    style="width:100%;background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:8px;color:var(--text);font-size:13px;transition: all 0.3s;">
-  <input id="tavilyKey" type="password" value="tvly-2ZEMwo-pZ3N6hOD9w3zqJmIpl4Y2fvseqEgkpd4TojaYDITcy" placeholder="Tavily API Key（tavily.com 免费注册，1000次/月）"
-    style="width:100%;background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:8px;color:var(--text);font-size:13px;transition: all 0.3s;">
-  <div style="font-size:12px;color:var(--text-muted)">两个都填则轮流尝试（谁快用谁）。</div>
+<div id="main-content">
+  <div id="panel-agent" class="panel active">
+    <div id="chat"></div>
+  </div>
+
+  <div id="panel-image" class="panel">
+    <div style="text-align: center; color: var(--text-dim); margin-top: 20px;">
+      <p>输入详细提示词，生成图像。</p>
+    </div>
+    <div id="image-result" class="media-result"></div>
+  </div>
+
+  <div id="panel-video" class="panel">
+    <div style="text-align: center; color: var(--text-dim); margin-top: 20px;">
+      <p>输入提示词，生成视频（耗时较长，请耐心等待）。</p>
+    </div>
+    <div id="video-result" class="media-result"></div>
+  </div>
 </div>
 
-<div id="chat"></div>
-
-<div id="downloadBar" style="display:none"></div>
-<div id="cdnWarn" style="display:none;padding:6px 16px;background:#3a2a1a;color:#fbbf24;font-size:12px;border-top:1px solid #5a4a2a;transition: all 0.3s;">PPT 库（PptxGenJS）未加载，PPT 生成功能暂不可用。请检查网络后刷新。</div>
 <footer>
-  <textarea id="input" rows="2" placeholder="输入任务，例如：搜一下今天的AI新闻，然后做个PPT"></textarea>
-  <button id="sendBtn" onclick="send()">发送</button>
+  <textarea id="input" rows="2" placeholder="输入任务..."></textarea>
+  <button id="sendBtn" onclick="handleSend()">发送</button>
 </footer>
 
 <script>
-// ================= 主题切换逻辑 =================
-(function initTheme() {
-  const savedTheme = localStorage.getItem('agnes_theme') || 'dark';
-  document.documentElement.setAttribute('data-theme', savedTheme);
-  updateThemeBtn(savedTheme);
-})();
+// 请在这里填入你真实的 sk- 开头的 Key，千万不要带中文
+const API_KEY = 'sk-IuhmULCPDgJy8ce95NinmxcYUMIg6LBwDYn0VNpkDHqC8oYV';
+const API_BASE = 'https://api.agnes-ai.cn/v1'; 
+const API_ROOT = 'https://api.agnes-ai.cn'; // 用于视频查询接口
 
-function toggleTheme() {
-  const current = document.documentElement.getAttribute('data-theme');
-  const next = current === 'light' ? 'dark' : 'light';
-  document.documentElement.setAttribute('data-theme', next);
-  localStorage.setItem('agnes_theme', next);
-  updateThemeBtn(next);
-}
-
-function updateThemeBtn(theme) {
-  const btn = document.getElementById('themeBtn');
-  if (theme === 'light') {
-    btn.innerHTML = '浅色';
-  } else {
-    btn.innerHTML = '深色';
-  }
-}
-
-// ================= 原有业务逻辑 =================
-const STORAGE_KEY = 'agnes_agent_history_v2';
-const MAX_ROUNDS = 6;
-
-setTimeout(() => {
-  if (typeof PptxGenJS === 'undefined') {
-    document.getElementById('cdnWarn').style.display = 'block';
-  }
-}, 5000);
-
-const KEY_STORE = {
-  get() {
-    try { return JSON.parse(localStorage.getItem('search_keys')) || {}; }
-    catch (e) { return {}; }
-  },
-  set(o) { try { localStorage.setItem('search_keys', JSON.stringify(o)); } catch (e) {} }
-};
-(function initKeyPanel() {
-  const btn = document.getElementById('keyBtn');
-  const panel = document.getElementById('keyPanel');
-  const bk = document.getElementById('braveKey');
-  const tk = document.getElementById('tavilyKey');
-  const saved = KEY_STORE.get();
-  bk.value = saved.brave || bk.value;
-  tk.value = saved.tavily || tk.value;
-  KEY_STORE.set({ brave: bk.value.trim(), tavily: tk.value.trim() });
-  btn.addEventListener('click', () => {
-    panel.style.display = panel.style.display === 'none' ? 'flex' : 'none';
-  });
-  const save = () => KEY_STORE.set({ brave: bk.value.trim(), tavily: tk.value.trim() });
-  bk.addEventListener('change', save);
-  tk.addEventListener('change', save);
-})();
-
+const STORAGE_KEY = 'agnes_workspace_history_v2';
+const THEME_KEY = 'agnes_theme';
 let history = [];
 let busy = false;
+let currentMode = 'agent'; 
 
 const chatEl = document.getElementById('chat');
 const inputEl = document.getElementById('input');
 const sendBtn = document.getElementById('sendBtn');
 const modelSelect = document.getElementById('modelSelect');
 
+if (localStorage.getItem(THEME_KEY) === 'light') {
+  document.body.classList.add('light-theme');
+}
+
+function toggleTheme() {
+  document.body.classList.toggle('light-theme');
+  localStorage.setItem(THEME_KEY, document.body.classList.contains('light-theme') ? 'light' : 'dark');
+}
+
+function switchTab(mode) {
+  currentMode = mode;
+  document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+  document.querySelector(`.tab-btn[onclick="switchTab('${mode}')"]`).classList.add('active');
+  
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById(`panel-${mode}`).classList.add('active');
+  
+  modelSelect.style.display = mode === 'agent' ? 'block' : 'none';
+  
+  if (mode === 'agent') inputEl.placeholder = '输入任务...';
+  else if (mode === 'image') inputEl.placeholder = '输入画面描述...';
+  else if (mode === 'video') inputEl.placeholder = '输入视频描述...';
+  inputEl.focus();
+}
+
+function handleSend() {
+  if (busy) return;
+  if (currentMode === 'agent') sendAgent();
+  else if (currentMode === 'image') generateMedia('image');
+  else if (currentMode === 'video') generateMedia('video');
+}
+
 const TOOLS = [
-  { type: 'function', function: { name: 'search_web', description: '搜索互联网获取实时信息。', parameters: { type: 'object', properties: { query: { type: 'string' } }, required: ['query'] } } },
-  { type: 'function', function: { name: 'create_ppt', description: '生成并下载PPT文件。', parameters: { type: 'object', properties: { filename: { type: 'string' }, slides: { type: 'array', items: { type: 'object', properties: { title: { type: 'string' }, bullets: { type: 'array', items: { type: 'string' } } }, required: ['title', 'bullets'] } } }, required: ['filename', 'slides'] } } },
-  { type: 'function', function: { name: 'write_code', description: '生成代码文件并下载。', parameters: { type: 'object', properties: { filename: { type: 'string' }, language: { type: 'string' }, code: { type: 'string' } }, required: ['filename', 'code'] } } }
+  { type: 'function', function: { name: 'search_web', description: '搜索互联网。', parameters: { type: 'object', properties: { query: { type: 'string' } }, required: ['query'] } } },
+  { type: 'function', function: { name: 'generate_image', description: '生成图片。', parameters: { type: 'object', properties: { prompt: { type: 'string' } }, required: ['prompt'] } } },
+  { type: 'function', function: { name: 'create_ppt', description: '生成并下载PPT。可以传入图片URL。', parameters: { type: 'object', properties: { filename: { type: 'string' }, slides: { type: 'array', items: { type: 'object', properties: { title: { type: 'string' }, bullets: { type: 'array', items: { type: 'string' } }, imageUrl: { type: 'string' } }, required: ['title', 'bullets'] } } }, required: ['filename', 'slides'] } } },
+  { type: 'function', function: { name: 'write_code', description: '生成代码文件并下载。', parameters: { type: 'object', properties: { filename: { type: 'string' }, code: { type: 'string' } }, required: ['filename', 'code'] } } }
 ];
 
 async function executeTool(name, args) {
-  addToolStatus('▶ 执行工具：' + name + '  参数：' + JSON.stringify(args).slice(0, 200));
-  let result;
-  if (name === 'search_web') result = await doSearch(args.query);
-  else if (name === 'create_ppt') result = doCreatePpt(args.filename, args.slides);
-  else if (name === 'write_code') result = doWriteCode(args.filename, args.code, args.language);
-  else result = '未知工具';
-  addToolStatus('◀ 工具完成：' + name + '  返回 ' + result.length + ' 字符');
-  return result;
-}
-
-async function fetchWithTimeout(url, ms, opts) {
-  const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), ms || 30000);
-  try {
-    const init = { signal: ctl.signal };
-    if (opts && opts.headers) init.headers = opts.headers;
-    if (opts && opts.body) { init.method = 'POST'; init.body = opts.body; }
-    const r = await fetch(url, init);
-    clearTimeout(timer);
-    return r;
-  } catch (e) {
-    clearTimeout(timer);
-    return null;
-  }
-}
-
-function parseDdgHtml(html) {
-  const doc = new DOMParser().parseFromString(html, 'text/html');
-  return [...doc.querySelectorAll('.result')].slice(0, 8).map((el, i) => {
-    const a = el.querySelector('a.result__a');
-    const sn = el.querySelector('.result__snippet');
-    return `[${i + 1}] ${a ? a.textContent : '(无标题)'}\nURL: ${a ? a.href : ''}\n摘要: ${sn ? sn.textContent : ''}`;
-  });
-}
-
-async function searchBrave(key, query) {
-  const r = await fetchWithTimeout('https://api.search.brave.com/res/v1/web/search?q=' +
-    encodeURIComponent(query) + '&count=8', 15000, {
-      'Accept': 'application/json',
-      'X-Subscription-Token': key,
-    });
-  if (!r || !r.ok) return null;
-  const d = await r.json();
-  const items = ((d.web && d.web.results) || []).slice(0, 8).map((x, i) =>
-    `[${i + 1}] ${x.title}\nURL: ${x.url}\n摘要: ${(x.description || '').slice(0, 300)}`);
-  return items.length ? items : null;
-}
-
-async function searchTavily(key, query) {
-  const r = await fetchWithTimeout('https://api.tavily.com/search', 15000, {
-    'Content-Type': 'application/json',
-    'Authorization': 'Bearer ' + key,
-  }, JSON.stringify({ query, max_results: 8, search_depth: 'basic' }));
-  if (!r || !r.ok) return null;
-  const d = await r.json();
-  const items = (d.results || []).slice(0, 8).map((x, i) =>
-    `[${i + 1}] ${x.title}\nURL: ${x.url}\n摘要: ${(x.content || '').slice(0, 300)}`);
-  if (d.answer) items.unshift('AI 摘要: ' + d.answer);
-  return items.length ? items : null;
+  if (name === 'search_web') return await doSearch(args.query);
+  if (name === 'generate_image') return await doGenerateImage(args.prompt);
+  if (name === 'create_ppt') return await doCreatePpt(args.filename, args.slides);
+  if (name === 'write_code') return doWriteCode(args.filename, args.code);
+  return '未知工具';
 }
 
 async function doSearch(query) {
-  const q = encodeURIComponent(query);
-  const ddgHtmlUrl = 'https://html.duckduckgo.com/html/?q=' + q;
-  const ddgWebUrl = 'https://duckduckgo.com/?q=' + q;
-  const keys = KEY_STORE.get();
-
-  const apiChain = [];
-  if (keys.brave) apiChain.push({ name: 'Brave', fn: () => searchBrave(keys.brave, query) });
-  if (keys.tavily) apiChain.push({ name: 'Tavily', fn: () => searchTavily(keys.tavily, query) });
-  for (const step of apiChain) {
-    addToolStatus('  → 搜索源 ' + step.name);
-    try {
-      const items = await step.fn();
-      if (items) { addToolStatus('  ✓ [' + step.name + '] ' + items.length + ' 条结果'); return items.join('\n\n'); }
-    } catch (e) { addToolStatus('  ✗ ' + step.name + ' 失败 ' + e.message); }
-  }
-  if (apiChain.length) addToolStatus('  [API] 均未命中，退回 DDG 代理');
-
-  const proxies = [
-    { name: 'allorigins', url: u => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u) },
-    { name: 'corsproxy', url: u => 'https://corsproxy.io/?url=' + encodeURIComponent(u) },
-    { name: 'codetabs', url: u => 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(u) },
-  ];
-  for (const p of proxies) {
-    addToolStatus('  → 代理 ' + p.name);
-    const resp = await fetchWithTimeout(p.url(ddgHtmlUrl));
-    if (resp && resp.ok) {
-      const items = parseDdgHtml(await resp.text());
-      if (items.length) { addToolStatus('  ✓ [' + p.name + '] ' + items.length + ' 条结果'); return items.join('\n\n'); }
+  try {
+    const resp = await fetch(`https://api.duckduckgo.com/?q=${encodeURIComponent(query)}&format=json&no_html=1`);
+    if (!resp.ok) return '搜索失败：HTTP ' + resp.status;
+    const data = await resp.json();
+    if (data.AbstractText) return data.AbstractText;
+    if (data.RelatedTopics && data.RelatedTopics.length > 0) {
+       return data.RelatedTopics.slice(0,3).map(t => t.Text).join('\n');
     }
-  }
-  addToolStatus('  ✗ 所有代理均未返回结果');
-
-  addToolStatus('  → 返回搜索链接兜底');
-  return '（搜索源暂时不可用，以下为可查看链接）\n' +
-    'DuckDuckGo: ' + ddgWebUrl + '\n' +
-    '请基于你已有的知识回答，或提示用户点击上方链接补充资料。';
+    return '未找到相关结果。';
+  } catch (e) { return '搜索请求失败：' + e.message; }
 }
 
-const pendingDownloads = [];
-const DL_STORE_KEY = 'agnes_agent_downloads_v1';
-
-function getStoredDownloads() {
-  try { return JSON.parse(localStorage.getItem(DL_STORE_KEY)) || []; }
-  catch (e) { return []; }
-}
-function setStoredDownloads(list) {
-  try { localStorage.setItem(DL_STORE_KEY, JSON.stringify(list)); }
-  catch (e) { addToolStatus('  ✗ 文件持久化失败（可能超出 localStorage 容量）'); }
-}
-function persistFile(name, blob, mime) {
-  return new Promise((resolve) => {
-    const fr = new FileReader();
-    fr.onload = () => {
-      const b64 = String(fr.result).split(',')[1];
-      const list = getStoredDownloads().filter(f => f.name !== name);
-      list.push({ name, base64: b64, mime: mime || (blob && blob.type) || 'application/octet-stream', size: blob.size });
-      setStoredDownloads(list);
-      resolve(list);
-    };
-    fr.onerror = () => { resolve(getStoredDownloads()); };
-    fr.readAsDataURL(blob);
-  });
-}
-function b64ToFileUrl(d) {
-  const byteChars = atob(d.base64);
-  const bytes = new Uint8Array(byteChars.length);
-  for (let i = 0; i < byteChars.length; i++) bytes[i] = byteChars.charCodeAt(i);
-  return URL.createObjectURL(new Blob([bytes], { type: d.mime }));
-}
-
-function renderDownloadBar() {
-  const bar = document.getElementById('downloadBar');
-  if (!pendingDownloads.length) { bar.style.display = 'none'; bar.innerHTML = ''; return; }
-  bar.style.display = 'block';
-  bar.innerHTML = pendingDownloads.map((d, i) =>
-    `<button class="dl-btn" data-i="${i}">下载 ${d.name}</button>`
-  ).join(' ');
-  bar.querySelectorAll('.dl-btn').forEach(btn => {
-    if (btn.classList.contains('retry')) return;
-    btn.addEventListener('click', () => {
-      const d = pendingDownloads[+btn.dataset.i];
-      if (!d || !d.url) { addToolStatus('  ✗ 该文件数据无效，请重新生成'); return; }
-      const a = document.createElement('a');
-      a.href = d.url; a.download = d.name; document.body.appendChild(a); a.click(); a.remove();
-      addToolStatus('  已触发下载：' + d.name + (d.size ? '（' + d.size + ' 字节）' : ''));
+async function doGenerateImage(prompt) {
+  try {
+    addToolStatus('Agent 正在调用生图工具...');
+    const resp = await fetch(`${API_BASE}/images/generations`, {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + API_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: 'agnes-image-2.5-flash', prompt: prompt, size: '1K' })
     });
-  });
+    if (!resp.ok) throw new Error(await resp.text());
+    const data = await resp.json();
+    const url = data.data[0].url;
+    addToolStatus('生图完成');
+    return `图片生成成功。URL: ${url}`;
+  } catch (e) {
+    return '图片生成失败：' + e.message;
+  }
 }
 
-(function restoreDownloads() {
-  const stored = getStoredDownloads();
-  if (!stored.length) return;
-  for (const d of stored) {
-    pendingDownloads.push({ name: d.name, size: d.size, url: b64ToFileUrl(d), _restored: true });
-  }
-  renderDownloadBar();
-})();
-
-function doCreatePpt(filename, slides) {
-  const name = filename || 'output.pptx';
-  const gen = async () => {
-    if (typeof PptxGenJS === 'undefined') throw new Error('PptxGenJS 未加载（CDN 可能失败）');
+async function doCreatePpt(filename, slides) {
+  try {
     const pres = new PptxGenJS();
     for (const s of slides) {
       const slide = pres.addSlide();
-      slide.addText(s.title || '', { x: 0.5, y: 0.5, w: 9, h: 1, fontSize: 28, bold: true, color: '363636' });
-      slide.addText((s.bullets || []).map(b => '• ' + b).join('\n'), { x: 0.5, y: 1.5, w: 9, h: 4, fontSize: 16, color: '555555', valign: 'top' });
+      slide.addText(s.title, { x: 0.5, y: 0.3, w: 9, h: 1, fontSize: 24, bold: true, color: '363636' });
+      if (s.imageUrl) {
+        slide.addText((s.bullets || []).map(b => '• ' + b).join('\n'), { x: 0.5, y: 1.5, w: 4.5, h: 3.5, fontSize: 14, color: '555555', valign: 'top' });
+        try { slide.addImage({ path: s.imageUrl, x: 5.5, y: 1.5, w: 4, h: 3, sizing: { type: 'contain', w: 4, h: 3 } }); } catch (e) {}
+      } else {
+        slide.addText((s.bullets || []).map(b => '• ' + b).join('\n'), { x: 0.5, y: 1.5, w: 9, h: 3.5, fontSize: 16, color: '555555', valign: 'top' });
+      }
     }
-    return pres.write({ outputType: 'blob' });
-  };
-  gen().then(blob => {
-    if (!blob || blob.size === 0) throw new Error('生成的 PPT 为空');
-    const url = URL.createObjectURL(blob);
-    pendingDownloads.push({ name, url, size: blob.size });
-    renderDownloadBar();
-    persistFile(name, blob, 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
-  }).catch(err => {
-    addToolStatus('  ✗ PPT 生成失败：' + err.message + '，请点下方重试按钮');
-    addRetryButton(name, () => gen().then(b => {
-      const url = URL.createObjectURL(b);
-      pendingDownloads.push({ name, url, size: b.size });
-      renderDownloadBar();
-      persistFile(name, b, 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
-    }).catch(e => addToolStatus('  ✗ 重试仍失败：' + e.message)));
-  });
-  return 'PPT正在生成，稍候点击下方下载按钮获取：' + name;
+    pres.writeFile({ fileName: filename || 'output.pptx' });
+    return 'PPT已生成并开始下载。';
+  } catch (e) { return 'PPT生成失败：' + e.message; }
 }
 
-function addRetryButton(label, fn) {
-  const bar = document.getElementById('downloadBar');
-  bar.style.display = 'block';
-  const btn = document.createElement('button');
-  btn.className = 'dl-btn retry';
-  btn.textContent = '重试：' + label;
-  btn.onclick = () => { btn.remove(); fn(); };
-  bar.appendChild(btn);
-}
-
-function doWriteCode(filename, code, language) {
+function doWriteCode(filename, code) {
   try {
     const blob = new Blob([code], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const name = filename || 'code.txt';
-    pendingDownloads.push({ name, url, size: blob.size });
-    renderDownloadBar();
-    persistFile(name, blob, 'text/plain');
-    return `代码已生成，点击下方下载按钮获取：${name}（${language || 'text'}）`;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename || 'code.txt';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    return `代码已生成并开始下载：${filename}`;
   } catch (e) { return '代码下载失败：' + e.message; }
 }
 
@@ -456,203 +275,304 @@ function renderContent(container, text) {
       });
       container.appendChild(block);
     } else {
-      const segs = part.split(/(`[^`\n]+`)/g);
+      const imgRegex = /!\[.*?\]\((.*?)\)/g;
+      let lastIndex = 0; let match;
       const span = document.createElement('span');
-      for (const s of segs) {
-        if (!s) continue;
-        if (s.startsWith('`') && s.endsWith('`') && s.length > 2) {
-          const ic = document.createElement('code');
-          ic.className = 'inline-code'; ic.textContent = s.slice(1, -1);
-          span.appendChild(ic);
-        } else { span.appendChild(document.createTextNode(s)); }
+      while ((match = imgRegex.exec(part)) !== null) {
+        const textBefore = part.slice(lastIndex, match.index);
+        if (textBefore) span.appendChild(document.createTextNode(textBefore));
+        const img = document.createElement('img');
+        img.src = match[1];
+        img.style.maxWidth = '100%'; img.style.borderRadius = '8px'; img.style.marginTop = '8px';
+        span.appendChild(img);
+        lastIndex = imgRegex.lastIndex;
       }
+      const textAfter = part.slice(lastIndex);
+      if (textAfter) span.appendChild(document.createTextNode(textAfter));
       span.style.whiteSpace = 'pre-wrap'; span.style.wordBreak = 'break-word';
       container.appendChild(span);
     }
   }
 }
 
+function createMsgWrapper(role, msgId) {
+  const wrapper = document.createElement('div');
+  wrapper.className = `msg-wrapper ${role}`;
+  wrapper.dataset.id = msgId;
+  
+  const deleteBtn = document.createElement('button');
+  deleteBtn.className = 'delete-btn';
+  deleteBtn.textContent = '×';
+  deleteBtn.title = '撤回这条消息';
+  deleteBtn.onclick = () => deleteMessage(msgId);
+  
+  const msgDiv = document.createElement('div');
+  msgDiv.className = 'msg';
+  
+  wrapper.appendChild(deleteBtn);
+  wrapper.appendChild(msgDiv);
+  return wrapper;
+}
+
 function addMessage(role, text, isError = false) {
-  const div = document.createElement('div');
-  div.className = 'msg ' + (isError ? 'error' : role);
-  if (isError) div.textContent = text;
-  else if (role === 'assistant') renderContent(div, text);
-  else div.textContent = text;
-  chatEl.appendChild(div);
+  const msgId = 'msg_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+  
+  if (isError) {
+    const div = document.createElement('div');
+    div.className = 'error';
+    div.textContent = text;
+    chatEl.appendChild(div);
+    chatEl.scrollTop = chatEl.scrollHeight;
+    return;
+  }
+
+  const wrapper = createMsgWrapper(role, msgId);
+  const msgDiv = wrapper.querySelector('.msg');
+  
+  if (role === 'assistant') renderContent(msgDiv, text);
+  else msgDiv.textContent = text;
+  
+  chatEl.appendChild(wrapper);
   chatEl.scrollTop = chatEl.scrollHeight;
-  return div;
+  
+  return { wrapper, msgDiv, msgId };
+}
+
+function deleteMessage(msgId) {
+  const wrapper = document.querySelector(`.msg-wrapper[data-id="${msgId}"]`);
+  if (wrapper) wrapper.remove();
 }
 
 function addToolStatus(text) {
-  if (!document.getElementById('logToggle').checked) return;
   const div = document.createElement('div');
   div.className = 'tool-status'; div.textContent = text;
   chatEl.appendChild(div); chatEl.scrollTop = chatEl.scrollHeight;
 }
 
-function saveHistory() { localStorage.setItem(STORAGE_KEY, JSON.stringify(history)); }
-function clearChat() {
-  history = []; chatEl.innerHTML = '';
-  localStorage.removeItem(STORAGE_KEY);
-  localStorage.removeItem(DL_STORE_KEY);
-  pendingDownloads.length = 0;
-  renderDownloadBar();
-}
+function clearChat() { history = []; chatEl.innerHTML = ''; localStorage.removeItem(STORAGE_KEY); }
 
-const AGNES_API_KEY = 'sk-IuhmULCPDgJy8ce95NinmxcYUMIg6LBwDYn0VNpkDHqC8oYV';
-const AGNES_API_URL = 'https://api.agnes-ai.cn/v1/chat/completions';
-
-async function callAgnes(messages, attempt = 1) {
-  const resp = await fetch(AGNES_API_URL, {
+async function callAgnesStream(messages) {
+  const resp = await fetch(`${API_BASE}/chat/completions`, {
     method: 'POST',
-    headers: {
-      'Authorization': 'Bearer ' + AGNES_API_KEY,
-      'Content-Type': 'application/json',
-    },
+    headers: { 'Authorization': 'Bearer ' + API_KEY, 'Content-Type': 'application/json' },
     body: JSON.stringify({
       model: modelSelect.value,
       messages: messages,
       tools: TOOLS,
-      stream: false,
+      stream: true,
     }),
   });
-  if (!resp.ok) {
-    const errText = await resp.text();
-    const isRateLimit = resp.status === 429 || resp.status === 503 || /速率限制|rate.?limit/i.test(errText);
-    if (isRateLimit && attempt < 3) {
-      const wait = 1500 * Math.pow(2, attempt - 1);
-      addToolStatus('  限流/繁忙，' + wait + 'ms 后重试（' + attempt + '/3）');
-      await new Promise(r => setTimeout(r, wait));
-      return callAgnes(messages, attempt + 1);
-    }
-    const e = new Error(isRateLimit ? '炸了' : '卡了');
-    e.rateLimit = isRateLimit;
-    throw e;
-  }
-  return await resp.json();
-}
 
-function typeWriter(element, text, onComplete) {
-  const textSpan = document.createElement('span');
-  textSpan.style.whiteSpace = 'pre-wrap';
-  textSpan.style.wordBreak = 'break-word';
+  if (!resp.ok) throw new Error(resp.status === 429 ? '触发限流' : '网络或Key错误');
+
+  const reader = resp.body.getReader();
+  const decoder = new TextDecoder('utf-8');
+  let buffer = '';
+  let fullContent = '';
+  let toolCalls = [];
+  
+  const msgId = 'msg_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+  const wrapper = createMsgWrapper('assistant', msgId);
+  const msgDiv = wrapper.querySelector('.msg');
+  chatEl.appendChild(wrapper);
   
   const cursor = document.createElement('span');
   cursor.className = 'cursor-blink';
-  
-  element.innerHTML = '';
-  element.appendChild(textSpan);
-  element.appendChild(cursor);
+  msgDiv.appendChild(cursor);
 
-  let index = 0;
-  
-  function frame() {
-    if (index < text.length) {
-      const chunkSize = text.length > 300 ? 4 : (text.length > 100 ? 2 : 1);
-      const chars = text.slice(index, index + chunkSize);
-      index += chunkSize;
-      
-      textSpan.appendChild(document.createTextNode(chars));
+  let renderScheduled = false;
+  const scheduleRender = () => {
+    if (renderScheduled) return;
+    renderScheduled = true;
+    requestAnimationFrame(() => {
+      renderScheduled = false;
+      msgDiv.innerHTML = '';
+      renderContent(msgDiv, fullContent);
+      msgDiv.appendChild(cursor);
       chatEl.scrollTop = chatEl.scrollHeight;
-      requestAnimationFrame(frame);
-    } else {
-      cursor.remove();
-      if (onComplete) onComplete();
+    });
+  };
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const lines = buffer.split('\n');
+    buffer = lines.pop() ?? '';
+
+    for (const rawLine of lines) {
+      const line = rawLine.trim();
+      if (!line || !line.startsWith('data:')) continue;
+      const dataStr = line.slice(5).trim();
+      if (dataStr === '[DONE]') break;
+
+      try {
+        const parsed = JSON.parse(dataStr);
+        const delta = parsed.choices?.[0]?.delta;
+        
+        if (delta?.content) {
+          fullContent += delta.content;
+          scheduleRender();
+        }
+        
+        if (delta?.tool_calls) {
+          for (const tc of delta.tool_calls) {
+            if (!toolCalls[tc.index]) {
+              toolCalls[tc.index] = { id: tc.id, type: 'function', function: { name: tc.function?.name || '', arguments: '' } };
+            }
+            if (tc.function?.arguments) {
+              toolCalls[tc.index].function.arguments += tc.function.arguments;
+            }
+          }
+        }
+      } catch (e) {}
     }
   }
-  
-  requestAnimationFrame(frame);
+
+  cursor.remove();
+  if (fullContent) {
+    renderContent(msgDiv, fullContent);
+    history.push({ role: 'assistant', content: fullContent });
+  } else {
+    wrapper.remove(); 
+  }
+
+  if (toolCalls.length > 0) {
+    const validToolCalls = toolCalls.filter(Boolean);
+    history.push({ role: 'assistant', tool_calls: validToolCalls });
+    return { hasTools: true, toolCalls: validToolCalls };
+  }
+
+  return { hasTools: false };
 }
 
-async function send() {
+async function sendAgent() {
   const text = inputEl.value.trim();
   if (!text || busy) return;
 
-  busy = true;
-  sendBtn.disabled = true;
-  inputEl.value = '';
+  busy = true; sendBtn.disabled = true; inputEl.value = '';
   addMessage('user', text);
   history.push({ role: 'user', content: text });
-  saveHistory();
 
   let round = 0;
-  let finalText = '';
-
   try {
-    while (round < MAX_ROUNDS) {
+    while (round < 6) {
       round++;
-      const data = await callAgnes(history);
-      const msg = data.choices?.[0]?.message;
-      if (!msg) { const e = new Error('卡了'); e.rateLimit = false; throw e; }
-
-      if (msg.tool_calls && msg.tool_calls.length > 0) {
-        history.push(msg);
-        for (const tc of msg.tool_calls) {
-          const fn = tc.function;
+      const res = await callAgnesStream(history);
+      
+      if (res.hasTools) {
+        for (const tc of res.toolCalls) {
           let args = {};
-          try { args = JSON.parse(fn.arguments); } catch (e) {}
-          const result = await executeTool(fn.name, args);
-          addToolStatus('  返回预览：' + result.slice(0, 500) + (result.length > 500 ? '…' : ''));
+          try { args = JSON.parse(tc.function.arguments); } catch (e) {}
+          addToolStatus('调用工具：' + tc.function.name);
+          const result = await executeTool(tc.function.name, args);
+          addToolStatus('工具返回：' + result.slice(0, 50) + '...');
           history.push({ role: 'tool', tool_call_id: tc.id, content: result });
         }
-        saveHistory();
-        continue;
+        continue; 
       }
-
-      addToolStatus('  （本轮未调用工具，模型直接回复）');
-      finalText = msg.content || '(空响应)';
-      history.push({ role: 'assistant', content: finalText });
-      saveHistory();
       break;
     }
-
-    if (round >= MAX_ROUNDS) {
-      addMessage('assistant', '已达最大轮次，Agent 停止。', true);
-      busy = false;
-      sendBtn.disabled = false;
-    } else {
-      const div = document.createElement('div');
-      div.className = 'msg assistant';
-      chatEl.appendChild(div);
-      
-      typeWriter(div, finalText, () => {
-        renderContent(div, finalText);
-        chatEl.scrollTop = chatEl.scrollHeight;
-        busy = false;
-        sendBtn.disabled = false;
-        inputEl.focus();
-      });
-      return;
-    }
-
   } catch (e) {
-    const msg = e.rateLimit ? (e.message + '，请 1 分钟后再试') : '卡了';
-    addMessage('assistant', msg, true);
-    if (history[history.length - 1]?.role === 'user') history.pop();
-    saveHistory();
-    busy = false;
-    sendBtn.disabled = false;
-    inputEl.focus();
+    addMessage('assistant', e.message, true);
+  } finally {
+    busy = false; sendBtn.disabled = false; inputEl.focus();
+  }
+}
+
+async function generateMedia(type) {
+  const prompt = inputEl.value.trim();
+  if (!prompt || busy) return;
+
+  busy = true; sendBtn.disabled = true; inputEl.value = '';
+  const resultContainer = document.getElementById(`${type}-result`);
+  resultContainer.innerHTML = '<div class="loading-text">提交任务中...</div>';
+
+  try {
+    if (type === 'image') {
+      const resp = await fetch(`${API_BASE}/images/generations`, {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + API_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model: 'agnes-image-2.5-flash', prompt: prompt, size: '1K' })
+      });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.error?.message || data.detail || '提交失败');
+      const url = data.data?.[0]?.url || data.url;
+      if (url) {
+        showMediaResult(type, url);
+      } else {
+        throw new Error('未获取到图片链接');
+      }
+    } else if (type === 'video') {
+      const submitResp = await fetch(`${API_BASE}/videos`, {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + API_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'agnes-video-2.5-flash',
+          prompt: prompt,
+          seconds: '5',
+          mode: 'text',
+          size: '720P',
+          aspect_ratio: '16:9'
+        })
+      });
+      const submitData = await submitResp.json();
+      
+      if (!submitResp.ok) {
+        console.error('提交返回:', submitData);
+        throw new Error(submitData.error?.message || submitData.detail || '提交失败');
+      }
+
+      const videoId = submitData.video_id || submitData.id;
+      resultContainer.innerHTML = `<div class="loading-text">任务已提交 (ID: ${videoId})，正在生成中...</div>`;
+
+      let videoUrl = null;
+      for (let i = 0; i < 40; i++) {
+        await new Promise(r => setTimeout(r, 3000));
+        const pollResp = await fetch(`${API_ROOT}/agnesapi?video_id=${videoId}&model_name=agnes-video-2.5-flash`, {
+          headers: { 'Authorization': 'Bearer ' + API_KEY }
+        });
+        const pollData = await pollResp.json();
+
+        if (pollData.status === 'completed') {
+          videoUrl = pollData.url;
+          break;
+        } else if (pollData.status === 'failed') {
+          throw new Error(pollData.error?.message || '生成失败');
+        }
+        resultContainer.innerHTML = `<div class="loading-text">生成中... (${(i+1)*3}秒)</div>`;
+      }
+
+      if (videoUrl) {
+        showMediaResult(type, videoUrl);
+      } else {
+        throw new Error('轮询超时，请稍后重试');
+      }
+    }
+  } catch (e) {
+    resultContainer.innerHTML = `<div class="error">生成失败: ${e.message}</div>`;
+  } finally {
+    busy = false; sendBtn.disabled = false;
+  }
+}
+
+function showMediaResult(type, url) {
+  const container = document.getElementById(`${type}-result`);
+  container.innerHTML = '';
+  if (type === 'image') {
+    const img = document.createElement('img'); img.src = url;
+    const a = document.createElement('a'); a.href = url; a.download = 'agnes-image.png'; a.className = 'download-link'; a.textContent = '下载图片';
+    container.appendChild(img); container.appendChild(a);
+  } else {
+    const vid = document.createElement('video'); vid.src = url; vid.controls = true; vid.autoplay = true;
+    const a = document.createElement('a'); a.href = url; a.download = 'agnes-video.mp4'; a.className = 'download-link'; a.textContent = '下载视频';
+    container.appendChild(vid); container.appendChild(a);
   }
 }
 
 inputEl.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); }
 });
-
-(function restore() {
-  const saved = localStorage.getItem(STORAGE_KEY);
-  if (!saved) return;
-  try {
-    history = JSON.parse(saved);
-    for (const m of history) {
-      if (m.role === 'user') addMessage('user', m.content);
-      else if (m.role === 'assistant' && m.content) addMessage('assistant', m.content);
-    }
-  } catch (e) { localStorage.removeItem(STORAGE_KEY); }
-})();
-
-inputEl.focus();
 </script>
 </body>
 </html>
