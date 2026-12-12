@@ -45,7 +45,7 @@ a:active{color:#0b3d8f}
 
 <div id="gate">
   <h2>sth网盘</h2>
-  <p>需要密码才能进</p>
+  <p>密码/sthnb</p>
   <input id="pw" type="password" placeholder="输入密码" autocomplete="off">
   <button id="go">进入</button>
   <div id="err"></div>
@@ -69,12 +69,14 @@ var FALLBACK = [
   "工具/efch.exe|efch剑|efch 系列",
   "工具/tool2.exe|tool2|工具箱第二版",
   "工具/tool.exe|tool|工具箱主程序",
-  "工具/ck.exe|ck|"
+  "工具/ck.exe|ck|",
+  "sth制作/fish.apk|sth电子鱼缸|sth电子鱼缸",
+  "sth制作/sth.apk|sth信息|sth信息"
 ];
 
 var PASS_HASH = 0;
 (function(){
-  var s = "STh140728", h = 5381;
+  var s = "sthnb", h = 5381;
   for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0;
   PASS_HASH = h;
 })();
