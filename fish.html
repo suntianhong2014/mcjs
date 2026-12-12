@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>电子鱼缸</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+  #tank{position:fixed;inset:0;display:block;touch-action:none}
+  /* 干净屏幕：无提示条、无按钮、无计数 */
+</style>
+</head>
+<body>
+<canvas id="tank"></canvas>
+<script>
+"use strict";
+const cvs=document.getElementById("tank");
+const ctx=cvs.getContext("2d");
+let W=0,H=0,DPR=1;
+
+function resize(){
+  DPR=Math.min(window.devicePixelRatio||1,2);
+  W=window.innerWidth; H=window.innerHeight;
+  cvs.width=W*DPR; cvs.height=H*DPR;
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  seedAmbient();
+}
+window.addEventListener("resize",resize);
+
+const rnd=(()=>{let s=20261211;return()=>{s=(s*1103515245+12345)&0x7fffffff;return s/0x7fffffff;};})();
+// 所有鱼统一大小、统一亮青蓝色
+const FISH_SIZE=34;
+const FISH_COLOR="#4fe3ff";
+
+// --- 实体 ---
+let fishes=[],bubbles=[],weeds=[],food=[];
+
+function makeFish(){
+  const x=rnd()*W,y=H*0.15+rnd()*H*0.75;
+  const dir=rnd()<0.5?1:-1;                       // 只朝左或朝右
+  const v=(20+rnd()*30)*dir;
+  return{
+    x,y,
+    vx:v,vy:0,
+    dir,                                           // +1 朝右, -1 朝左
+    size:FISH_SIZE,                                // 统一大小
+    speed:55+rnd()*25,                             // 巡航速度 (px/s)
+    turn:3.5,
+    noise:rnd()*6.2832,
+    phase:rnd()*6,
+    smoothPhase:0,
+    target:null,
+    eat:false,flash:0,
+    mouthOpen:0,                                   // 平滑的嘴张开量 0..1
+    color:FISH_COLOR
+  };
+}
+function makeBubble(){return{x:rnd()*W,y:H*0.3+rnd()*H*0.65,r:2+rnd()*6,vy:30+rnd()*60,alive:true};}
+function makeWeed(i,n){const x=(i+0.5)/n*W+(rnd()*40-20);return{x:x,baseY:H-12,h:H*0.22+rnd()*H*0.15,segs:6+(i%3),phase:rnd()*6};}
+function makeFood(x,y){return{x,y,r:5,vy:12+Math.random()*14,eaten:false};}
+
+function seedAmbient(){
+  if(W<=0||H<=0)return;
+  weeds=[];for(let i=0;i<4;i++)weeds.push(makeWeed(i,4));
+  for(let b of bubbles){b.x=rnd()*W;b.y=H*0.3+rnd()*H*0.65;b.alive=true;}
+  for(let f of fishes){f.x=rnd()*W;f.y=H*0.15+rnd()*H*0.75;f.dir=rnd()<0.5?1:-1;f.vx=(20+rnd()*30)*f.dir;f.vy=0;f.target=null;f.eat=false;f.flash=0;f.smoothPhase=f.phase;f.mouthOpen=0;}
+}
+function init(){fishes=[];bubbles=[];for(let i=0;i<8;i++)bubbles.push(makeBubble());fishes.push(makeFish());}
+
+// --- 鱼的运动：左右朝向 + 平滑摆动 ---
+function updateFish(f,dt){
+  // 游荡时的上下摆动
+  f.noise+=dt*0.4;
+  let vyBias=Math.sin(f.noise*0.9+f.phase)*f.speed*0.45;
+  const m=60;
+  if(f.y<m)vyBias+=(m-f.y)*2.0;
+  if(f.y>H-m)vyBias-=(f.y-(H-m))*2.0;
+
+  let targetSpeed=f.speed;
+
+  if(f.target){
+    // 追食：横向和纵向同时靠近食物
+    const fx=f.target.x-f.x, fy=f.target.y-f.y;
+    // 只有明显越过食物才转身（迟滞，避免左右闪）
+    if(Math.abs(fx)>f.size*0.6){
+      const wantDir=fx>0?1:-1;
+      if(wantDir!==f.dir) f.dir=wantDir;
+    }
+    vyBias=fy*3.2;                     // 纵向对准食物的 y
+    const vmax=f.speed*1.4;
+    if(vyBias>vmax)vyBias=vmax; if(vyBias<-vmax)vyBias=-vmax;
+    targetSpeed=f.speed*1.7;           // 冲刺
+  }else{
+    // 游荡：偶尔才转身，且带冷却（不抽搐）
+    f.flipCd=(f.flipCd||0)-dt;
+    if(f.flipCd<=0 && Math.random()<0.25){
+      f.dir*=-1;
+      f.flipCd=2.5+Math.random()*3.0;
+    }
+  }
+
+  // 速度平滑逼近（有惯性，不突跳）
+  const targetVx=f.dir*targetSpeed;
+  const kx=Math.min(1,dt*(f.target?5.0:3.0));
+  const ky=Math.min(1,dt*(f.target?5.0:2.2));
+  f.vx+=(targetVx-f.vx)*kx;
+  f.vy+=(vyBias-f.vy)*ky;
+
+  // 鱼群间轻微分离，避免叠在一起
+  for(const o of fishes){
+    if(o===f)continue;
+    const ox=f.x-o.x, oy=f.y-o.y, od=Math.hypot(ox,oy);
+    if(od<30&&od>0){ f.vx+=(ox/od)*40*dt*(30-od)/30; f.vy+=(oy/od)*40*dt*(30-od)/30; }
+  }
+
+  // 积分 + 让整条鱼都留在屏内
+  f.x+=f.vx*dt; f.y+=f.vy*dt;
+  const padX=f.size*1.55, padTop=f.size*0.7, padBot=f.size*0.7;
+  if(f.x<padX)f.x=padX; if(f.x>W-padX)f.x=W-padX;
+  if(f.y<padTop)f.y=padTop; if(f.y>H-padBot)f.y=H-padBot;
+
+  // 平滑摆动相位（抗抖动核心）
+  const sp=Math.hypot(f.vx,f.vy);
+  const desiredRate=2.2+Math.min(2.2, sp*0.02);
+  const k=1-Math.pow(0.001,dt);
+  f.smoothPhaseRate=f.smoothPhaseRate||2.2;
+  f.smoothPhaseRate+=(desiredRate-f.smoothPhaseRate)*k;
+  f.phase+=f.smoothPhaseRate*dt;
+
+  // 吃食：直接标记食物已吃掉，保证它真的消失
+  if(f.target){
+    if(Math.hypot(f.target.x-f.x,f.target.y-f.y) < f.size*0.9){
+      f.target.eaten=true;
+      f.eat=true; f.flash=1; f.target=null;
+    }
+  }
+  const targetMouth=f.eat?1:0;
+  f.mouthOpen+=(targetMouth-f.mouthOpen)*Math.min(1,dt*8);
+  if(f.eat){f.flash-=dt*1.6;if(f.flash<=0){f.eat=false;f.flash=0;}}
+}
+
+function step(dt,now){
+  // 食物：下沉，落底后停住，5 秒自动消失
+  const floorY=H-10;
+  for(const fd of food){
+    fd.y+=fd.vy*dt;
+    fd.x+=Math.sin(fd.y*0.05)*0.15;
+    if(fd.y>floorY-fd.r){fd.y=floorY-fd.r;fd.vy=0;fd.restT=(fd.restT||0)+dt;}
+    if(fd.restT&&fd.restT>5)fd.eaten=true;
+  }
+
+  // 每颗食物分配给最近的一条空闲鱼
+  for(const f of fishes)f.target=null;
+  for(const fd of food){
+    if(fd.eaten)continue;
+    let best=null,bd=1e9;
+    for(const f of fishes){
+      if(f.eat||f.target)continue;
+      const d=Math.hypot(f.x-fd.x,f.y-fd.y);
+      if(d<bd){bd=d;best=f;}
+    }
+    if(best&&bd<400)best.target=fd;
+  }
+
+  for(const f of fishes)updateFish(f,dt);
+
+  // updateFish 已把吃掉的标为 eaten，这里统一移除
+  food=food.filter(fd=>!fd.eaten);
+
+  // 气泡
+  const surfaceY=H*0.12;
+  for(const b of bubbles){
+    if(!b.alive){b.x=rnd()*W;b.y=H+rnd()*H*0.5;b.r=2+rnd()*6;b.vy=30+rnd()*60;b.alive=true;}
+    b.y-=b.vy*dt;b.x+=Math.sin(b.y*0.02)*0.2;
+    if(b.y<surfaceY+b.r)b.alive=false;
+  }
+}
+
+// --- 绘制 ---
+function drawWater(){
+  // 纯黑水体（为了接分光棱镜透光）
+  ctx.clearRect(0,0,W,H);
+  ctx.strokeStyle="rgba(255,255,255,0.05)";ctx.lineWidth=2;
+  for(let i=0;i<3;i++){const bx=W*(0.2+i*0.25)+Math.sin(time*0.3+i)*20;ctx.beginPath();ctx.moveTo(bx,0);ctx.lineTo(bx-60,H);ctx.stroke();}
+}
+function drawWeed(s){
+  const t=time;const sw=Math.sin(t*0.8+s.phase)*18;
+  ctx.lineCap="round";ctx.lineWidth=Math.max(3,s.h/14);
+  ctx.strokeStyle="#1f8a4c";
+  ctx.beginPath();ctx.moveTo(s.x,s.baseY);
+  for(let i=1;i<=s.segs;i++){const f=i/s.segs;ctx.lineTo(s.x+sw*f*f,s.baseY-s.h*f);}
+  ctx.stroke();
+  ctx.lineWidth=Math.max(1.5,s.h/26);ctx.strokeStyle="rgba(102,204,136,0.33)";ctx.stroke();
+}
+
+// 颜文字鱼：  >(((º>
+//   >     = 尾巴（最后，摆幅最大）
+//   (((   = 肚子（中间）
+//   º     = 眼睛
+//   >/×   = 嘴（最前，吃食时张开成 ×）
+// 只朝左右：用 scale(dir,1) 镜像，嘴永远朝游动方向
+function drawFish(f){
+  const s=f.size, dir=f.dir;
+  const sp=Math.hypot(f.vx,f.vy);
+  const targetAmp=s*(0.05+Math.min(0.16, sp*0.003));
+  f.amp=f.amp===undefined?targetAmp:f.amp;
+  f.amp+=(targetAmp-f.amp)*0.06;
+
+  ctx.save();
+  ctx.translate(f.x, f.y);
+  ctx.scale(dir, 1);
+
+  const bob=Math.sin(f.phase*0.6)*s*0.04;
+  ctx.translate(0, bob);
+
+  // 行波：尾巴摆最多，头最少
+  const p=f.phase;
+  const tailWave =Math.sin(p)       * f.amp;
+  const bellyWave=Math.sin(p - 0.7) * f.amp*0.55;
+  const headWave =Math.sin(p - 1.4) * f.amp*0.25;
+
+  ctx.font="700 "+Math.round(s*0.85)+"px ui-monospace, Menlo, Consolas, monospace";
+  ctx.textBaseline="middle";
+  ctx.textAlign="center";
+  ctx.fillStyle=f.color;
+
+  // 1) 尾巴 >
+  ctx.fillText(">", -s*1.40, tailWave);
+  // 2) 肚子 (((
+  ctx.fillText("(", -s*0.90, bellyWave);
+  ctx.fillText("(", -s*0.55, bellyWave*0.8);
+  ctx.fillText("(", -s*0.20, bellyWave*0.6);
+  // 3) 眼睛 º
+  ctx.fillText("\u00BA", s*0.30, headWave);
+
+  // 4) 嘴：> 张合成 ×（平滑动画）
+  ctx.save();
+  ctx.translate(s*0.75, headWave);
+  const open=f.mouthOpen;
+  ctx.globalAlpha=1-open;
+  ctx.fillText(">", 0, 0);
+  if(open>0.02){
+    ctx.globalAlpha=open;
+    ctx.save();
+    ctx.scale(0.4+open*0.9, 0.4+open*0.9);
+    ctx.fillText("×", 0, 0);
+    ctx.restore();
+  }
+  ctx.globalAlpha=1;
+  ctx.restore();
+
+  ctx.restore();
+}
+function drawBubble(b){
+  const g=ctx.createRadialGradient(b.x-b.r*0.3,b.y-b.r*0.3,0,b.x,b.y,b.r*1.6);
+  g.addColorStop(0,"rgba(255,255,255,0.4)");g.addColorStop(.7,"rgba(255,255,255,0.13)");g.addColorStop(1,"rgba(255,255,255,0.07)");
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,6.2832);ctx.fill();
+  ctx.strokeStyle="rgba(255,255,255,0.27)";ctx.lineWidth=1.2;ctx.stroke();
+}
+function drawFood(fd){
+  ctx.fillStyle="#ffb347";ctx.beginPath();ctx.arc(fd.x,fd.y,fd.r,0,6.2832);ctx.fill();
+  ctx.fillStyle="rgba(255,255,255,0.4)";ctx.beginPath();ctx.arc(fd.x-fd.r*0.3,fd.y-fd.r*0.3,fd.r*0.4,0,6.2832);ctx.fill();
+}
+
+// --- 主循环 ---
+let time=0,last=0;
+function frame(now){
+  if(W<=0||H<=0){requestAnimationFrame(frame);return;}
+  let dt=(now-last)/1000;if(!isFinite(dt)||dt<=0)dt=0.016;dt=Math.min(0.05,dt);last=now;time+=dt;
+  step(dt,now);
+  drawWater();
+  for(const s of weeds)drawWeed(s);
+  for(const fd of food)drawFood(fd);
+  for(const f of fishes)drawFish(f);
+  for(const b of bubbles)drawBubble(b);
+  requestAnimationFrame(frame);
+}
+
+// ============ 交互 ============
+// 单击  = 撒一把粮
+// 双击  = 加一条鱼
+// 长按  = 删一条鱼
+// 摇/敲 = 撒粮（加速度传感器，保留）
+const MAX_FISH=12, MIN_FISH=1;
+const DOUBLE_TAP_MS=450;     // 双击判定窗口
+const LONG_PRESS_MS=500;     // 长按判定时间
+
+let downAt=0, longTimer=null, longFired=false;
+let lastTapAt=0, lastTapFoods=[];
+
+function addFish(){ if(fishes.length<MAX_FISH) fishes.push(makeFish()); }
+function delFish(){ if(fishes.length>MIN_FISH) fishes.pop(); }
+
+cvs.addEventListener("contextmenu",e=>e.preventDefault());
+
+cvs.addEventListener("pointerdown",e=>{
+  e.preventDefault();
+  longFired=false;
+  downAt=Date.now();
+  if(longTimer)clearTimeout(longTimer);
+  longTimer=setTimeout(()=>{
+    longFired=true;
+    delFish();                       // 长按 -> 删鱼
+  }, LONG_PRESS_MS);
+}, {passive:false});
+
+function endPress(e){
+  if(longTimer){clearTimeout(longTimer);longTimer=null;}
+  if(longFired) return;              // 长按已经处理过（删鱼），这次不再算点击
+  const now=Date.now();
+  if(now-lastTapAt < DOUBLE_TAP_MS){
+    // 双击 -> 加鱼，并把上一次单击撒下的粮撤掉，避免多加
+    if(lastTapFoods.length){
+      const drop=new Set(lastTapFoods);
+      food=food.filter(fd=>!drop.has(fd));
+      lastTapFoods=[];
+    }
+    addFish();
+    lastTapAt=0;
+  }else{
+    // 单击 -> 立刻撒粮
+    const before=food.length;
+    scatterFood();
+    lastTapFoods=food.slice(before);
+    lastTapAt=now;
+  }
+}
+cvs.addEventListener("pointerup",e=>{e.preventDefault();endPress(e);},{passive:false});
+cvs.addEventListener("pointercancel",e=>{
+  if(longTimer){clearTimeout(longTimer);longTimer=null;}
+},{passive:true});
+
+// ---------- 撒粮 ----------
+function scatterFood(){
+  if(W<=0)return;
+  const n=3+Math.floor(Math.random()*2);
+  const CAP=24;
+  for(let i=0;i<n;i++){
+    if(food.length>=CAP)break;
+    food.push(makeFood(W*(0.15+Math.random()*0.7), H*(0.2+Math.random()*0.3)));
+  }
+  if(food.length>CAP)food.splice(0,food.length-CAP);
+}
+
+// ---------- 加速度传感器撒粮（摇一摇 / 敲一敲） ----------
+let gBasX=9.8,gBasY=0,gBasZ=0,baselineReady=false,baselineCount=0;
+let lastShake=0;
+function onMotion(ev){
+  const now=Date.now();
+  const ig=ev.accelerationIncludingGravity;
+  const ac=ev.acceleration;
+  if(ig&&ig.x!==null){
+    const w=0.1;
+    gBasX+=(ig.x-gBasX)*w;
+    gBasY+=(ig.y-gBasY)*w;
+    gBasZ+=(ig.z-gBasZ)*w;
+    if(++baselineCount>30)baselineReady=true;
+  }
+  let dev;
+  if(ig&&ig.x!==null&&baselineReady){
+    dev=Math.hypot(ig.x-gBasX, ig.y-gBasY, ig.z-gBasZ);
+  }else if(ac&&ac.x!==null){
+    dev=Math.hypot(ac.x,ac.y,ac.z);
+  }else{
+    return;
+  }
+  const SHAKE_THRESHOLD=14;          // m/s^2（固定偏低，轻敲也能触发）
+  if(dev>SHAKE_THRESHOLD && now-lastShake>400){
+    lastShake=now;
+    scatterFood();
+  }
+}
+window.addEventListener("devicemotion",onMotion);
+
+// iOS 13+ 需要用户手势后申请传感器权限
+function askMotionPermission(){
+  if(typeof DeviceMotionEvent!=="undefined" && typeof DeviceMotionEvent.requestPermission==="function"){
+    DeviceMotionEvent.requestPermission().catch(()=>{});
+  }
+}
+cvs.addEventListener("pointerdown",askMotionPermission,{once:true});
+
+// 原生壳（APK）可直接调用
+window.__knock=function(){ scatterFood(); };
+
+// --- 启动 ---
+init();resize();last=performance.now();requestAnimationFrame(frame);
+</script>
+</body>
+</html>
