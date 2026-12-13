@@ -303,17 +303,17 @@ function renderMessages() {
       html += `<div class="msg-user">
         <div class="bubble">${esc(m.content)}</div>
         <div class="msg-actions">
-          <button class="act-btn" onclick="editMsg(${i})">✎ 修改</button>
-          <button class="act-btn" onclick="deleteMsg(${i})">🗑 撤回</button>
+          <button class="act-btn" onclick="editMsg(${i})">修改</button>
+          <button class="act-btn" onclick="deleteMsg(${i})">撤回</button>
         </div>
       </div>`;
     } else if(m.role === 'assistant' && m.content) {
       html += `<div class="msg-ai-wrap">
         <div class="msg-ai">${mdRender(m.content)}</div>
         <div class="msg-actions">
-          <button class="act-btn" onclick="regenMsg(${i})">↻ 重新生成</button>
-          <button class="act-btn" onclick="copyMsg(${i})">📋 复制</button>
-          <button class="act-btn" onclick="deleteMsg(${i})">🗑 撤回</button>
+          <button class="act-btn" onclick="regenMsg(${i})">重新生成</button>
+          <button class="act-btn" onclick="copyMsg(${i})">复制</button>
+          <button class="act-btn" onclick="deleteMsg(${i})">撤回</button>
         </div>
       </div>`;
     }
@@ -322,7 +322,6 @@ function renderMessages() {
   scrollBottom();
 }
 
-// 编辑消息（创建分支）
 function editMsg(idx) {
   if(busy) return toast('请先等待当前任务完成');
   const oldMsg = msgs[idx];
@@ -330,29 +329,24 @@ function editMsg(idx) {
   inputEl.dispatchEvent(new Event('input'));
   inputEl.focus();
   
-  // 切断当前分支：保留当前消息及之前的内容，删除后面的
   msgs = msgs.slice(0, idx);
   renderMessages();
   toast('已进入修改分支模式，修改后发送即可');
 }
 
-// 重新生成消息
 function regenMsg(idx) {
   if(busy) return toast('请先等待当前任务完成');
-  // 如果重试的是最后一条，直接删掉再请求
   if(idx === msgs.length - 1) {
     msgs.pop();
     renderMessages();
     sendMsgWithHistory();
   } else {
-    // 如果重试中间某一条，截断后面的
     msgs = msgs.slice(0, idx);
     renderMessages();
     sendMsgWithHistory();
   }
 }
 
-// 删除/撤回消息
 function deleteMsg(idx) {
   if(busy) return toast('请先等待当前任务完成');
   if(confirm('确定撤回这条消息及之后的所有内容吗？')) {
@@ -440,8 +434,8 @@ function addUser(text) {
   let html = `<div class="msg-user">
     <div class="bubble">${esc(text)}</div>
     <div class="msg-actions">
-      <button class="act-btn" onclick="editMsg(${msgs.length-1})">✎ 修改</button>
-      <button class="act-btn" onclick="deleteMsg(${msgs.length-1})">🗑 撤回</button>
+      <button class="act-btn" onclick="editMsg(${msgs.length-1})">修改</button>
+      <button class="act-btn" onclick="deleteMsg(${msgs.length-1})">撤回</button>
     </div>
   </div>`; 
   document.getElementById('feed').insertAdjacentHTML('beforeend', html); 
@@ -451,9 +445,9 @@ function addAI(text) {
   let html = `<div class="msg-ai-wrap">
     <div class="msg-ai">${mdRender(text)}</div>
     <div class="msg-actions">
-      <button class="act-btn" onclick="regenMsg(${msgs.length-1})">↻ 重新生成</button>
-      <button class="act-btn" onclick="copyMsg(${msgs.length-1})">📋 复制</button>
-      <button class="act-btn" onclick="deleteMsg(${msgs.length-1})">🗑 撤回</button>
+      <button class="act-btn" onclick="regenMsg(${msgs.length-1})">重新生成</button>
+      <button class="act-btn" onclick="copyMsg(${msgs.length-1})">复制</button>
+      <button class="act-btn" onclick="deleteMsg(${msgs.length-1})">撤回</button>
     </div>
   </div>`;
   document.getElementById('feed').insertAdjacentHTML('beforeend', html);
@@ -551,8 +545,11 @@ function copyTxt(btn) {
   let code = btn.closest('.cb').querySelector('pre').innerText;
   const doFallback = () => {
     const ta = document.createElement('textarea');
-    ta.value = code; ta.style.position = 'fixed'; ta.style.opacity = '0';
-    document.body.appendChild(ta); ta.select();
+    ta.value = code;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
     try { document.execCommand('copy'); btn.innerText = '已复制'; setTimeout(()=>btn.innerText='复制', 1500); } 
     catch (e) { btn.innerText = '复制失败'; setTimeout(()=>btn.innerText='复制', 1500); }
     document.body.removeChild(ta);
@@ -698,6 +695,7 @@ async function executeTool(name, args, signal) {
   }
 }
 
+// 修复流式接口挂起，增加严格的清理机制
 async function sendMsg(isRetry = false) {
   const text = isRetry ? '' : inputEl.value.trim();
   if(!text && !isRetry) return;
@@ -732,6 +730,7 @@ async function sendMsg(isRetry = false) {
 
   let fullText = '';
   let toolCalls = [];
+  let hasError = false;
 
   try {
     const requestMsgs = [SYS_PROMPT, ...msgs];
@@ -818,6 +817,7 @@ async function sendMsg(isRetry = false) {
     }
 
   } catch(e) {
+    hasError = true;
     if (e.name === 'AbortError') {
       let displayText = fullText;
       if(isRetry) displayText = msgs[msgs.length-1].content + fullText;
@@ -857,7 +857,14 @@ async function sendMsg(isRetry = false) {
       }
     }
   } finally {
-    if (!autoContinue) resetUI();
+    // 核心修复：无论成功还是失败，强制清理界面上遗留的加载光标
+    if (!autoContinue) {
+      resetUI();
+      // 如果发生了错误且没有正常保存，强行删掉悬空的光标
+      if (hasError && aiEl && aiEl.innerHTML.includes('cursor-blink')) {
+        aiEl.innerHTML = aiEl.innerHTML.replace(/<span class="cursor-blink"><\/span>/g, '');
+      }
+    }
   }
 }
 
@@ -868,6 +875,7 @@ async function sendMsgWithHistory() {
   let fullText = '';
   let toolCalls = [];
   const signal = abortController.signal;
+  let hasError = false;
 
   try {
     const requestMsgs = [SYS_PROMPT, ...msgs];
@@ -922,6 +930,7 @@ async function sendMsgWithHistory() {
       saveSessions();
     }
   } catch(e) {
+    hasError = true;
     if (e.name === 'AbortError') {
       fullText += '\n\n*[已手动打断]*';
       aiEl.innerHTML = mdRender(fullText);
@@ -932,6 +941,9 @@ async function sendMsgWithHistory() {
     }
   } finally {
     resetUI();
+    if (hasError && aiEl && aiEl.innerHTML.includes('cursor-blink')) {
+      aiEl.innerHTML = aiEl.innerHTML.replace(/<span class="cursor-blink"><\/span>/g, '');
+    }
   }
 }
 
