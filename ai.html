@@ -56,11 +56,44 @@ header{display:flex;align-items:center;gap:12px;padding:10px 16px;background:rgb
 .msg-ai code.ic{background:var(--soft);padding:2px 6px;border-radius:5px;font:86% var(--mono);color:var(--accent)}
 .msg-ai a{color:#2563EB;text-decoration:none}
 
-/* Media Box */
-.media-box { position: relative; display: inline-flex; flex-direction: column; margin-top: 8px; max-width: 100%; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); background: #000; }
-.media-box img, .media-box video { display: block; max-width: 100%; max-height: 300px; object-fit: contain; }
-.media-dl { position: absolute; right: 8px; bottom: 8px; background: rgba(0,0,0,0.65); color: #fff !important; padding: 4px 10px; border-radius: 6px; font-size: 12px; text-decoration: none !important; backdrop-filter: blur(4px); transition: .2s; display: inline-flex; align-items: center; gap: 4px; }
-.media-dl:hover { background: var(--accent); }
+/* ===== 豆包同款：媒体生成进度卡片 ===== */
+.media-card {
+  margin: 12px 0; width: 100%; max-width: 320px;
+  border-radius: 12px; background: var(--bg);
+  border: 1px solid var(--line); box-shadow: var(--shadow);
+  overflow: hidden; display: flex; flex-direction: column; position: relative;
+}
+.media-card-header {
+  padding: 10px 14px; display: flex; align-items: center; gap: 8px;
+  font-size: 13px; color: var(--dim); border-bottom: 1px solid var(--line2);
+  background: var(--soft);
+}
+.media-card-body {
+  width: 100%; min-height: 180px; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; padding: 20px; position: relative;
+}
+.media-progress-bar {
+  width: 80%; height: 4px; background: var(--line); border-radius: 2px;
+  overflow: hidden; margin-top: 12px;
+}
+.media-progress-inner {
+  height: 100%; background: var(--accent); width: 0%;
+  transition: width 0.3s ease;
+}
+.media-loader { animation: spin 1.5s linear infinite; width: 24px; height: 24px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.media-card img, .media-card video { width: 100%; height: auto; display: block; }
+.media-card-actions {
+  padding: 10px 14px; display: flex; justify-content: flex-end; gap: 8px;
+  border-top: 1px solid var(--line2); background: var(--bg);
+}
+.media-btn {
+  padding: 6px 12px; border-radius: 6px; font-size: 12px;
+  background: var(--ink); color: var(--bg); text-decoration: none; border: none;
+  display: inline-flex; align-items: center; gap: 4px;
+}
+.media-btn:hover { background: var(--accent); }
 
 /* Code & Tool Cards */
 .cb{margin:12px 0;border:1px solid var(--line);border-radius:12px;background:var(--softer);overflow:hidden}
@@ -208,8 +241,13 @@ function openSession(id) {
     let html = '';
     for(let i=0; i<msgs.length; i++) {
       let m = msgs[i];
-      if(m.role === 'user') html += `<div class="msg-user"><div class="bubble">${esc(m.content)}</div></div>`;
-      else if(m.role === 'assistant' && m.content) html += `<div class="msg-ai">${mdRender(m.content)}</div>`;
+      if(m.role === 'user') {
+        html += `<div class="msg-user"><div class="bubble">${esc(m.content)}</div></div>`;
+      } else if(m.role === 'assistant' && m.content) {
+        // 在历史记录中，把 markdown 图片和视频转化为带下载按钮的卡片
+        let rendered = mdRender(m.content);
+        html += `<div class="msg-ai">${rendered}</div>`;
+      }
     }
     feed.innerHTML = html;
     scrollBottom();
@@ -290,14 +328,19 @@ function mdRender(src) {
         let m = s.match(/!\[.*?\]\((.*?)\)/);
         if(m) {
           let url = m[1];
-          out += `<div class="media-box"><img src="${url}" onclick="window.open(this.src)"><a href="${url}" download="image.png" target="_blank" class="media-dl">下载图片</a></div>`;
+          let isVideo = url.match(/\.(mp4|webm|ogg)/i);
+          if(isVideo) {
+            out += `<div class="media-card"><div class="media-card-body" style="padding:0"><video src="${url}" controls></video></div><div class="media-card-actions"><a href="${url}" download="video.mp4" class="media-btn">下载视频</a></div></div>`;
+          } else {
+            out += `<div class="media-card"><div class="media-card-body" style="padding:0"><img src="${url}" onclick="window.open(this.src)"></div><div class="media-card-actions"><a href="${url}" download="image.png" class="media-btn">下载图片</a></div></div>`;
+          }
         } else {
           let textHtml = esc(s).replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/`(.*?)`/g, '<code class="ic">$1</code>').replace(/\n/g, '<br>');
           textHtml = textHtml.replace(/(?<!href="|src=")(https?:\/\/[^\s<>"]+?\.(?:png|jpe?g|gif|webp))/gi, function(match) {
-             return `<br><div class="media-box"><img src="${match}" onclick="window.open(this.src)"><a href="${match}" download="image.png" target="_blank" class="media-dl">下载图片</a></div><br>`;
+             return `<br><div class="media-card"><div class="media-card-body" style="padding:0"><img src="${match}" onclick="window.open(this.src)"></div><div class="media-card-actions"><a href="${match}" download="image.png" class="media-btn">下载图片</a></div></div><br>`;
           });
           textHtml = textHtml.replace(/(?<!href="|src=")(https?:\/\/[^\s<>"]+?\.(?:mp4|webm|ogg))/gi, function(match) {
-             return `<br><div class="media-box"><video src="${match}" controls></video><a href="${match}" download="video.mp4" target="_blank" class="media-dl">下载视频</a></div><br>`;
+             return `<br><div class="media-card"><div class="media-card-body" style="padding:0"><video src="${match}" controls></video></div><div class="media-card-actions"><a href="${match}" download="video.mp4" class="media-btn">下载视频</a></div></div><br>`;
           });
           out += textHtml;
         }
@@ -320,15 +363,42 @@ const TOOLS = [
   { type: 'function', function: { name: 'create_ppt', description: '生成并下载PPT。', parameters: { type: 'object', properties: { filename: { type: 'string' }, slides: { type: 'array', items: { type: 'object', properties: { title: {type:'string'}, bullets: {type:'array', items:{type:'string'}}, imageUrl: {type:'string'} } } } }, required: ['filename', 'slides'] } } }
 ];
 
-async function executeTool(name, args) {
+// ===== 核心：生成豆包同款进度卡片 =====
+function createMediaProgressCard(type) {
   const feed = document.getElementById('feed');
   let card = document.createElement('div');
-  card.className = 'tcard';
-  card.innerHTML = `<div class="tcard-h" onclick="this.parentNode.classList.toggle('open')"><span>调用工具: ${name}</span></div><div class="tcard-b"></div>`;
+  card.className = 'media-card';
+  card.innerHTML = `
+    <div class="media-card-header">
+      <div class="media-loader"></div>
+      <span id="media-status">正在生成${type === 'image' ? '图片' : '视频'}...</span>
+    </div>
+    <div class="media-card-body">
+      <div class="media-progress-bar"><div class="media-progress-inner" id="media-progress" style="width: 10%"></div></div>
+    </div>
+  `;
   feed.appendChild(card);
-  let body = card.querySelector('.tcard-b');
-  body.textContent = 'Args: ' + JSON.stringify(args, null, 2) + '\n\nProcessing...';
   scrollBottom();
+  return card;
+}
+
+async function executeTool(name, args) {
+  // 如果是生图或生视频，先插入卡片
+  let mediaCard = null;
+  if(name === 'generate_image' || name === 'generate_video') {
+    mediaCard = createMediaProgressCard(name === 'generate_image' ? 'image' : 'video');
+  } else {
+    // 其他工具保留折叠面板形式
+    const feed = document.getElementById('feed');
+    let card = document.createElement('div');
+    card.className = 'tcard';
+    card.innerHTML = `<div class="tcard-h" onclick="this.parentNode.classList.toggle('open')"><span>调用工具: ${name}</span></div><div class="tcard-b"></div>`;
+    feed.appendChild(card);
+    let body = card.querySelector('.tcard-b');
+    body.textContent = 'Args: ' + JSON.stringify(args, null, 2) + '\n\nProcessing...';
+    scrollBottom();
+    mediaCard = card; // 复用变量名
+  }
 
   try {
     if (name === 'search_web') {
@@ -341,7 +411,7 @@ async function executeTool(name, args) {
         data.RelatedTopics.slice(0, 4).forEach(t => { if(t.Text) results.push(t.Text); });
       }
       let resText = results.join('\n\n') || '未找到相关结果。';
-      body.textContent = `Success.\nResult:\n${resText}`;
+      mediaCard.querySelector('.tcard-b').textContent = `Success.\nResult:\n${resText}`;
       return `搜索结果：\n${resText}`;
     }
     else if (name === 'generate_image') {
@@ -353,8 +423,15 @@ async function executeTool(name, args) {
       const data = await resp.json();
       if(!resp.ok) throw new Error(data.error?.message || 'Failed');
       const url = data.data?.[0]?.url;
-      body.textContent = `Success.\nURL: ${url}`;
-      return `图片生成成功。请直接在最终回答中使用 Markdown 语法显示图片：![图片](${url})`;
+      
+      // 生成成功，卡片原地变身
+      mediaCard.innerHTML = `
+        <div class="media-card-header" style="color:var(--green)">生成完毕</div>
+        <div class="media-card-body" style="padding:0"><img src="${url}" onclick="window.open(this.src)"></div>
+        <div class="media-card-actions"><a href="${url}" download="image.png" class="media-btn">下载图片</a></div>
+      `;
+      scrollBottom();
+      return `图片生成成功。请直接告诉用户图片已生成并显示在下方。使用 Markdown 显示：![图片](${url})`;
     } 
     else if (name === 'generate_video') {
       const submitResp = await fetch(`${API_BASE}/videos`, {
@@ -366,22 +443,35 @@ async function executeTool(name, args) {
       if(!submitResp.ok) throw new Error(submitData.error?.message || 'Failed');
       const videoId = submitData.video_id || submitData.id;
       
-      body.textContent = `Task submitted (ID: ${videoId}). Polling...`;
       let videoUrl = null;
+      let progress = 10;
       for(let i=0; i<300; i++) {
         await new Promise(r => setTimeout(r, 2000));
         const poll = await fetch(`${API_ROOT}/agnesapi?video_id=${videoId}&model_name=agnes-video-2.5-flash`, { headers: { 'Authorization': 'Bearer ' + getApiKey() } });
         const pData = await poll.json();
+        
+        // 更新卡片进度
+        progress = Math.min(progress + 5, 90);
+        mediaCard.querySelector('#media-progress').style.width = progress + '%';
+        mediaCard.querySelector('#media-status').textContent = `正在生成视频... (${(i+1)*2}s)`;
+        scrollBottom();
+
         if(pData.status === 'completed') { videoUrl = pData.url; break; }
         if(pData.status === 'failed') throw new Error('Failed');
-        body.textContent = `Generating... ${(i+1)*2}s`;
       }
       if(!videoUrl) throw new Error('Timeout');
-      body.textContent = `Success.\nURL: ${videoUrl}`;
-      return `视频生成成功。直接回复链接：${videoUrl}`;
+      
+      // 视频生成成功，卡片原地变身
+      mediaCard.innerHTML = `
+        <div class="media-card-header" style="color:var(--green)">生成完毕</div>
+        <div class="media-card-body" style="padding:0"><video src="${videoUrl}" controls></video></div>
+        <div class="media-card-actions"><a href="${videoUrl}" download="video.mp4" class="media-btn">下载视频</a></div>
+      `;
+      scrollBottom();
+      return `视频生成成功。请直接告诉用户视频已生成并显示在下方。`;
     }
     else if (name === 'create_ppt') {
-      body.textContent = 'Building PPT...';
+      mediaCard.querySelector('.tcard-b').textContent = 'Building PPT...';
       const pres = new PptxGenJS();
       for (const s of args.slides) {
         const slide = pres.addSlide();
@@ -389,11 +479,19 @@ async function executeTool(name, args) {
         slide.addText((s.bullets || []).map(b => '• ' + b).join('\n'), { x: 0.5, y: 1.5, w: 9, h: 3.5, fontSize: 16 });
       }
       pres.writeFile({ fileName: args.filename || 'output.pptx' });
-      body.textContent = 'File downloaded.';
+      mediaCard.querySelector('.tcard-b').textContent = 'File downloaded.';
       return 'PPT 已生成并下载。';
     }
   } catch(e) {
-    body.textContent = 'Error: ' + e.message;
+    if(mediaCard && mediaCard.className === 'media-card') {
+      // 如果媒体卡片失败了，变成错误状态
+      mediaCard.innerHTML = `
+        <div class="media-card-header" style="color:var(--red)">生成失败</div>
+        <div class="media-card-body"><span style="font-size:13px;color:var(--red);text-align:center">${e.message}</span></div>
+      `;
+    } else if (mediaCard) {
+      mediaCard.querySelector('.tcard-b').textContent = 'Error: ' + e.message;
+    }
     return '执行失败: ' + e.message;
   }
 }
