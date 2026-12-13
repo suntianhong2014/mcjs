@@ -2,724 +2,632 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>sth ai agent</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<title>sth AI Agent</title>
 <script src="https://cdn.jsdelivr.net/gh/gitbrent/pptxgenjs/dist/pptxgen.bundle.js"></script>
 <style>
-  :root {
-    --bg: #0f0f0f; --panel-bg: #1a1a1a; --border: #2a2a2a;
-    --text: #e0e0e0; --text-dim: #888; --accent: #4a9eff;
-    --user-bg: #1e3a5f; --error-bg: #3a1a1a; --error-border: #5a2a2a; --error-text: #ff8888;
-    --tool-bg: #1a1a0a; --tool-text: #f0a020; --input-bg: #0f0f0f;
-  }
-  .light-theme {
-    --bg: #f5f5f5; --panel-bg: #ffffff; --border: #e0e0e0;
-    --text: #333333; --text-dim: #666; --accent: #0066cc;
-    --user-bg: #d9eaff; --error-bg: #ffe6e6; --error-border: #ffcccc; --error-text: #cc0000;
-    --tool-bg: #fff8e1; --tool-text: #b7791f; --input-bg: #ffffff;
-  }
+:root{--bg:#FAF9F5;--soft:#F0EEE6;--softer:#F6F4EE;--line:#E6E3D9;--line2:#EEEBE3;--ink:#1F1E1B;--dim:#6F6B62;--faint:#A9A59A;--accent:#CC5A36;--accent-soft:#F8ECE6;--green:#2E8B57;--red:#D35C4B;--red-soft:#FBEEEC;--sans:'PingFang SC','Noto Sans SC','Microsoft YaHei',sans-serif;--serif:Georgia,'Songti SC',serif;--mono:'SF Mono',Menlo,Consolas,monospace;--shadow:0 1px 2px rgba(31,30,27,.04),0 8px 24px rgba(31,30,27,.07)}
+html.dark{color-scheme:dark;--bg:#1A1917;--soft:#2A2824;--softer:#22211E;--line:#38352F;--line2:#2D2B27;--ink:#ECE9DF;--dim:#A9A59A;--faint:#7C7870;--accent:#E0795A;--accent-soft:#3A2A22;--red:#E5675A;--red-soft:#3A2220;--shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.4)}
 
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; transition: background 0.3s, color 0.3s; }
-  
-  header { padding: 12px 16px; background: var(--panel-bg); border-bottom: 1px solid var(--border); display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
-  .tabs { display: flex; gap: 8px; background: var(--bg); padding: 4px; border-radius: 8px; border: 1px solid var(--border); }
-  .tab-btn { background: transparent; border: none; color: var(--text-dim); padding: 6px 16px; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 500; transition: 0.2s; }
-  .tab-btn.active { background: var(--panel-bg); color: var(--text); box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
-  
-  select, .action-btn { background: var(--input-bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; font-size: 13px; cursor: pointer; }
-  
-  #main-content { flex: 1; display: flex; flex-direction: column; overflow: hidden; position: relative; }
-  .panel { display: none; flex-direction: column; height: 100%; overflow-y: auto; padding: 20px; }
-  .panel.active { display: flex; }
+*{margin:0;padding:0;box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{background:var(--bg)}
+body{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden;color:var(--ink);font:14px/1.7 var(--sans)}
+button{font-family:inherit;cursor:pointer;border:none;background:transparent;color:inherit}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-thumb{background:#DDD9D0;border-radius:99px}
 
-  #chat { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; padding-bottom: 20px; }
-  
-  .msg-wrapper { display: flex; align-items: flex-start; gap: 8px; position: relative; }
-  .msg-wrapper.user { align-self: flex-end; flex-direction: row-reverse; }
-  .msg-wrapper.assistant { align-self: flex-start; }
-  
-  .msg { max-width: 85%; padding: 12px 16px; border-radius: 12px; line-height: 1.6; font-size: 14px; position: relative; }
-  .user .msg { background: var(--user-bg); white-space: pre-wrap; word-break: break-word; }
-  .assistant .msg { background: var(--panel-bg); border: 1px solid var(--border); }
-  
-  .delete-btn { 
-    display: none; background: transparent; border: none; color: var(--text-dim); 
-    font-size: 16px; cursor: pointer; padding: 4px; border-radius: 4px; 
-  }
-  .delete-btn:hover { color: var(--error-text); background: var(--border); }
-  .msg-wrapper:hover .delete-btn { display: block; }
+/* Header */
+header{display:flex;align-items:center;gap:12px;padding:10px 16px;background:rgba(250,249,245,.88);backdrop-filter:blur(12px);border-bottom:1px solid var(--line2);flex:none;z-index:100}
+#logo{width:36px;height:36px;border-radius:10px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:5px;padding:0 8px;transition:.2s}
+#logo .bar{display:block;height:2px;border-radius:2px;background:var(--ink);transition:.2s}
+#logo .b1{width:17px} #logo .b2{width:11px}
+#logo:active{background:var(--soft)}
 
-  .error { align-self: flex-start; background: var(--error-bg); border: 1px solid var(--error-border); color: var(--error-text); font-size: 13px; white-space: pre-wrap; padding: 12px 16px; border-radius: 12px; max-width: 85%; }
-  .tool-status { align-self: flex-start; font-size: 12px; color: var(--tool-text); padding: 4px 12px; background: var(--tool-bg); border-radius: 6px; }
-  
-  .code-block { margin: 10px 0; border-radius: 8px; overflow: hidden; border: 1px solid var(--border); background: var(--input-bg); }
-  .code-header { display: flex; justify-content: space-between; align-items: center; padding: 6px 12px; background: var(--panel-bg); border-bottom: 1px solid var(--border); font-size: 12px; color: var(--text-dim); }
-  .copy-btn { background: transparent; border: 1px solid var(--border); color: var(--text-dim); border-radius: 4px; padding: 2px 8px; font-size: 11px; cursor: pointer; }
-  pre { margin: 0; padding: 12px; overflow-x: auto; font-family: monospace; font-size: 13px; line-height: 1.5; color: var(--text); }
-  .inline-code { background: var(--border); padding: 2px 6px; border-radius: 4px; font-family: monospace; color: var(--tool-text); }
+/* Sidebar */
+#menu{position:fixed;top:0;left:0;bottom:0;width:min(84vw,320px);background:var(--bg);border-right:1px solid var(--line);z-index:150;display:flex;flex-direction:column;transform:translateX(-106%);transition:transform .28s ease}
+#menu.open{transform:translateX(0);box-shadow:18px 0 50px rgba(32,45,40,.16)}
+#overlay{position:fixed;inset:0;background:rgba(32,45,40,.28);z-index:140;display:none}
+#overlay.open{display:block}
 
-  .cursor-blink { display: inline-block; width: 6px; height: 15px; background: var(--text); vertical-align: middle; margin-left: 4px; animation: blink 1s step-end infinite; }
-  @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+.m-head{display:flex;align-items:center;justify-content:space-between;padding:18px 16px 10px;border-bottom:1px solid var(--line2)}
+.m-head b{font-family:var(--serif);font-size:14px;letter-spacing:1px}
+#newChat{background:var(--ink);color:var(--bg);border-radius:99px;padding:6px 14px;font-size:12px}
+#chatList{flex:1;overflow-y:auto;padding:10px 0}
+.chat-item{display:flex;align-items:center;gap:10px;padding:12px;margin:2px 8px;border-radius:12px;cursor:pointer;user-select:none}
+.chat-item.on{background:var(--soft)}
+.ci-title{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;}
+.ci-del{color:var(--faint);font-size:18px;padding:0 8px;line-height:1;}
+.ci-del:hover{color:var(--red);}
+.m-foot{border-top:1px solid var(--line2);padding:10px;display:flex;flex-direction:column;gap:4px}
+.m-foot button{display:flex;align-items:center;gap:10px;padding:10px;border-radius:8px;font-size:13px;color:var(--dim)}
+.m-foot button:active{background:var(--soft)}
 
-  footer { padding: 12px 16px; background: var(--panel-bg); border-top: 1px solid var(--border); display: flex; gap: 8px; }
-  footer textarea { flex: 1; background: var(--input-bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; color: var(--text); font-size: 14px; resize: none; font-family: inherit; }
-  footer textarea:focus { outline: none; border-color: var(--accent); }
-  footer button { padding: 10px 24px; background: var(--accent); color: #fff; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; }
-  footer button:disabled { opacity: 0.5; cursor: not-allowed; }
+/* Chat Area */
+#log{flex:1;overflow-y:auto;padding:20px 16px;min-height:0}
+#log>.wrap{max-width:760px;margin:0 auto}
+.msg-user{display:flex;justify-content:flex-end;margin-bottom:20px}
+.msg-user .bubble{max-width:85%;background:var(--soft);border-radius:20px 20px 6px 20px;padding:12px 16px;font-size:14.5px;white-space:pre-wrap;word-break:break-word}
+.msg-ai{margin-bottom:24px;font-size:14.5px;line-height:1.85}
+.msg-ai p{margin:0 0 .75em}
+.msg-ai ul,.msg-ai ol{margin:0 0 .6em 1.5em}
+.msg-ai blockquote{border-left:2px solid var(--accent);padding-left:12px;color:var(--dim);margin:0 0 .6em}
+.msg-ai hr{border:0;border-top:1px solid var(--line);margin:1em 0}
+.msg-ai code.ic{background:var(--soft);padding:2px 6px;border-radius:5px;font:86% var(--mono);color:var(--accent)}
+.msg-ai a{color:#2563EB;text-decoration:none}
 
-  .media-result { margin-top: 20px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
-  .media-result img, .media-result video { max-width: 100%; max-height: 60vh; border-radius: 8px; border: 1px solid var(--border); box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
-  .download-link { display: inline-block; padding: 8px 16px; background: #2a6a2a; color: #fff; border-radius: 6px; text-decoration: none; font-weight: bold; font-size: 14px; }
-  .download-link:hover { background: #3a7a3a; }
-  .loading-text { color: var(--tool-text); font-size: 14px; animation: pulse 1.5s infinite; }
-  @keyframes pulse { 0% { opacity: 0.6; } 50% { opacity: 1; } 100% { opacity: 0.6; } }
+/* Media Box */
+.media-box { position: relative; display: inline-flex; flex-direction: column; margin-top: 8px; max-width: 100%; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); background: #000; }
+.media-box img, .media-box video { display: block; max-width: 100%; max-height: 300px; object-fit: contain; }
+.media-dl { position: absolute; right: 8px; bottom: 8px; background: rgba(0,0,0,0.65); color: #fff !important; padding: 4px 10px; border-radius: 6px; font-size: 12px; text-decoration: none !important; backdrop-filter: blur(4px); transition: .2s; display: inline-flex; align-items: center; gap: 4px; }
+.media-dl:hover { background: var(--accent); }
+
+/* Code & Tool Cards */
+.cb{margin:12px 0;border:1px solid var(--line);border-radius:12px;background:var(--softer);overflow:hidden}
+.cb-h{display:flex;justify-content:space-between;padding:8px 14px;background:var(--soft);border-bottom:1px solid var(--line2);font:12px var(--mono);color:var(--dim)}
+.cb pre{margin:0;padding:12px 14px;overflow-x:auto;font:12.5px/1.65 var(--mono);color:var(--ink)}
+.tcard{margin:12px 0;border:1px solid var(--line);border-radius:12px;background:var(--softer);overflow:hidden}
+.tcard-h{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line2);cursor:pointer;background:var(--soft)}
+.tcard-h span{font-size:13px;font-weight:600;color:var(--dim);font-family:var(--mono);letter-spacing:.5px;}
+.tcard-b{padding:12px 14px;font:12px/1.6 var(--mono);color:var(--dim);white-space:pre-wrap;max-height:250px;overflow-y:auto;display:none}
+.tcard.open .tcard-b{display:block}
+
+/* Cursor */
+.cursor-blink{display:inline-block;width:6px;height:15px;background:var(--accent);vertical-align:-2px;margin-left:4px;animation:blink 1s step-end infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+
+/* Input Area */
+.comp{padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg) 70%,transparent);flex:none}
+.composer{max-width:760px;margin:0 auto;background:var(--bg);border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow);padding:10px 12px 8px;transition:.2s;display:flex;flex-direction:column}
+.composer:focus-within{border-color:var(--dim)}
+textarea#in{flex:1;background:transparent;border:0;color:var(--ink);font:15px/1.5 var(--sans);padding:4px 6px;resize:none;outline:none;min-height:28px;max-height:150px}
+.cbar{display:flex;align-items:center;margin-top:6px;padding-top:6px;border-top:1px solid var(--line2)}
+.sp{flex:1}
+select#msel{border:0;background:transparent;color:var(--dim);font:13px var(--mono);outline:none;cursor:pointer;padding:4px}
+#go{width:32px;height:32px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center}
+#go:disabled{opacity:.5}
+
+/* Welcome */
+.welcome{padding:10vh 4px 24px}
+.welcome h1{font-family:var(--serif);font-size:clamp(26px,5vw,34px);font-weight:600;line-height:1.25;color:var(--ink)}
+.welcome h1 em{font-style:normal;color:var(--accent)}
+.welcome p{margin-top:12px;color:var(--dim);font-size:14px;max-width:420px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:24px}
+.cards .chip{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;border-radius:14px;padding:16px;background:var(--bg);border:1px solid var(--line);transition:.18s;color:var(--ink);box-shadow:var(--shadow)}
+.cards .chip:active{background:var(--soft)}
+.cards .chip b{font-size:14px;font-weight:600;}
+.cards .chip span{font-size:12px;color:var(--faint)}
+
+/* Toast & Modal */
+#toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:rgba(28,27,24,.92);color:#fff;padding:10px 20px;border-radius:14px;z-index:500;opacity:0;transition:.25s;pointer-events:none;font-size:13px}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(-10px)}
+#mask{position:fixed;inset:0;background:rgba(32,45,40,.35);z-index:300;display:none}
+#mask.open{display:block}
+#apiModal{position:fixed;left:50%;top:50%;transform:translate(-50%,-46%);width:min(92vw,400px);background:var(--bg);border-radius:18px;z-index:301;display:none;box-shadow:var(--shadow)}
+#apiModal.open{display:block;transform:translate(-50%,-50%)}
+.am-head{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line2);font-size:14px;font-weight:600;}
+.am-body{padding:18px;display:flex;flex-direction:column;gap:13px}
+.am-row label{display:block;font:11px var(--mono);color:var(--dim);margin-bottom:6px;}
+.am-row input{width:100%;background:var(--softer);border:1px solid var(--line);padding:10px;border-radius:8px;outline:none;color:var(--ink);font-family:var(--mono);font-size:13px;}
+.am-save{background:var(--ink);color:var(--bg);padding:12px;border-radius:99px;font-size:14px;margin-top:10px}
 </style>
 </head>
 <body>
 
 <header>
-  <div class="tabs">
-    <button class="tab-btn active" onclick="switchTab('agent')">Agent 模式</button>
-    <button class="tab-btn" onclick="switchTab('image')">生图模式</button>
-    <button class="tab-btn" onclick="switchTab('video')">视频模式</button>
-  </div>
-  
-  <div style="flex:1"></div>
-  
-  <select id="modelSelect" style="display: block;">
-    <option value="agnes-3.0-flash">agnes-3.0-flash</option>
-    <option value="agnes-2.5-flash">agnes-2.5-flash</option>
-  </select>
-  
-  <button class="action-btn" onclick="exportResultsPPT()" id="exportBtn">导出成果 PPT</button>
-  <button class="action-btn" onclick="toggleTheme()" style="display:flex; align-items:center; gap:4px;">切换主题</button>
-  <button class="action-btn" onclick="clearAll()">清空全部</button>
+  <button id="logo" type="button"><span class="bar b1"></span><span class="bar b2"></span></button>
+  <b style="font-family:var(--serif);font-size:16px;">sth AI Agent</b>
+  <span style="flex:1"></span>
+  <button id="newTop" style="font-size:13px;color:var(--accent);font-family:var(--mono);">+ 新对话</button>
 </header>
 
-<div id="main-content">
-  <div id="panel-agent" class="panel active">
-    <div id="chat"></div>
+<div id="overlay"></div>
+<aside id="menu">
+  <div class="m-head"><b>历史记录</b><button id="newChat">新建</button></div>
+  <div id="chatList"></div>
+  <div class="m-foot">
+    <button id="exportPPT">导出成果 PPT</button>
+    <button id="themeBtn">切换深色/浅色</button>
+    <button id="apiBtn">API 设置</button>
+    <button id="wipe" style="color:var(--red)">清空全部对话</button>
   </div>
+</aside>
 
-  <div id="panel-image" class="panel">
-    <div style="text-align: center; color: var(--text-dim); margin-top: 20px;">
-      <p>输入详细提示词，生成图像。</p>
-    </div>
-    <div id="image-result" class="media-result"></div>
-  </div>
+<div id="log"><div class="wrap" id="feed"></div></div>
 
-  <div id="panel-video" class="panel">
-    <div style="text-align: center; color: var(--text-dim); margin-top: 20px;">
-      <p>输入提示词，生成视频（耗时较长，请耐心等待）。</p>
+<div class="comp">
+  <div class="composer">
+    <textarea id="in" rows="1" placeholder="输入指令... 例如：画一只猫，然后用它做个PPT"></textarea>
+    <div class="cbar">
+      <span class="sp"></span>
+      <select id="msel">
+        <option value="agnes-3.0-flash">agnes-3.0-flash</option>
+        <option value="agnes-2.5-flash">agnes-2.5-flash</option>
+      </select>
+      <button id="go" type="button" style="margin-left:8px;">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M14 6l6 6-6 6"/></svg>
+      </button>
     </div>
-    <div id="video-result" class="media-result"></div>
   </div>
 </div>
 
-<footer>
-  <textarea id="input" rows="2" placeholder="输入任务..."></textarea>
-  <button id="sendBtn" onclick="handleSend()">发送</button>
-</footer>
+<div id="toast"></div>
+<div id="mask"></div>
+<div id="apiModal">
+  <div class="am-head"><b>API 设置</b><button onclick="closeApi()" style="color:var(--dim);font-size:16px;">×</button></div>
+  <div class="am-body">
+    <div class="am-row"><label>Agnes API Key</label><input id="k" type="password"></div>
+    <button class="am-save" onclick="saveApi()">保存配置</button>
+  </div>
+</div>
 
 <script>
-const API_KEY = 'sk-IuhmULCPDgJy8ce95NinmxcYUMIg6LBwDYn0VNpkDHqC8oYV';
+const API_KEY_DEFAULT = 'sk-IuhmULCPDgJy8ce95NinmxcYUMIg6LBwDYn0VNpkDHqC8oYV';
 const API_BASE = 'https://api.agnes-ai.cn/v1'; 
 const API_ROOT = 'https://api.agnes-ai.cn';
 
-// 版本号更新为 v6，强制抛弃旧的历史脏数据
-const STORAGE_KEY = 'agnes_workspace_history_v6';
-const THEME_KEY = 'agnes_theme';
-
-let history = [];
-let savedMedia = { image: [], video: [] };
-let generatedResults = []; 
-
+const mem = {
+  get: k => localStorage.getItem(k),
+  set: (k,v) => localStorage.setItem(k,v),
+  del: k => localStorage.removeItem(k)
+};
+let sessions = JSON.parse(mem.get('agnes_sessions') || '{"list":[],"active":null}');
+let msgs = [];
+let activeId = null;
 let busy = false;
-let currentMode = 'agent'; 
 
-const chatEl = document.getElementById('chat');
-const inputEl = document.getElementById('input');
-const sendBtn = document.getElementById('sendBtn');
-const modelSelect = document.getElementById('modelSelect');
+const SYS_PROMPT = {
+  role: 'system',
+  content: '你是 sth AI Agent，具备联网搜索、生成图片、生成视频和制作 PPT 的能力。当用户询问实时新闻、最新动态、天气等知识库之外的信息时，必须调用 search_web 进行联网搜索。当用户需要画图、做视频或生成 PPT 时，调用对应的工具。回答时使用 Markdown 格式。'
+};
 
-if (localStorage.getItem(THEME_KEY) === 'light') {
-  document.body.classList.add('light-theme');
-}
-
-function saveState() {
-  // 限制最多保存 20 条，防止无限膨胀
-  if (generatedResults.length > 20) generatedResults = generatedResults.slice(-20);
-  if (history.length > 50) history = history.slice(-50);
-  localStorage.setItem(STORAGE_KEY, JSON.stringify({ history, savedMedia, generatedResults }));
-}
-
-function loadState() {
-  const data = localStorage.getItem(STORAGE_KEY);
-  if (!data) return;
-  try {
-    const parsed = JSON.parse(data);
-    history = parsed.history || [];
-    savedMedia = parsed.savedMedia || { image: [], video: [] };
-    generatedResults = parsed.generatedResults || [];
-  } catch (e) {
-    console.error('解析本地存储失败', e);
+function saveSessions() {
+  if(msgs.length) {
+    let cur = sessions.list.find(s => s.id === activeId);
+    if(cur) { cur.msgs = msgs; cur.time = Date.now(); }
   }
+  try { mem.set('agnes_sessions', JSON.stringify(sessions)); } catch(e) {}
+  renderSidebar();
 }
 
-function clearAll() {
-  if (!confirm('确定要清空所有聊天记录和生成的成果吗？')) return;
-  history = [];
-  savedMedia = { image: [], video: [] };
-  generatedResults = [];
-  chatEl.innerHTML = '';
-  document.getElementById('image-result').innerHTML = '';
-  document.getElementById('video-result').innerHTML = '';
-  localStorage.removeItem(STORAGE_KEY);
-}
-
-function toggleTheme() {
-  document.body.classList.toggle('light-theme');
-  localStorage.setItem(THEME_KEY, document.body.classList.contains('light-theme') ? 'light' : 'dark');
-}
-
-function switchTab(mode) {
-  currentMode = mode;
-  document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
-  document.querySelector(`.tab-btn[onclick="switchTab('${mode}')"]`).classList.add('active');
+function openSession(id) {
+  if(busy) return toast('执行中...');
+  saveSessions();
+  activeId = id;
+  let cur = sessions.list.find(s => s.id === id);
+  if(!cur) return;
+  msgs = cur.msgs || [];
   
-  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-  document.getElementById(`panel-${mode}`).classList.add('active');
+  const feed = document.getElementById('feed');
+  feed.innerHTML = '';
   
-  modelSelect.style.display = mode === 'agent' ? 'block' : 'none';
-  
-  if (mode === 'agent') inputEl.placeholder = '输入任务...';
-  else if (mode === 'image') inputEl.placeholder = '输入画面描述...';
-  else if (mode === 'video') inputEl.placeholder = '输入视频描述...';
-  inputEl.focus();
+  if(msgs.length === 0) {
+    welcome();
+  } else {
+    let html = '';
+    for(let i=0; i<msgs.length; i++) {
+      let m = msgs[i];
+      if(m.role === 'user') html += `<div class="msg-user"><div class="bubble">${esc(m.content)}</div></div>`;
+      else if(m.role === 'assistant' && m.content) html += `<div class="msg-ai">${mdRender(m.content)}</div>`;
+    }
+    feed.innerHTML = html;
+    scrollBottom();
+  }
+  closeDrawer();
 }
 
-function handleSend() {
-  if (busy) return;
-  if (currentMode === 'agent') sendAgent();
-  else if (currentMode === 'image') generateMedia('image');
-  else if (currentMode === 'video') generateMedia('video');
+function newSession(silent) {
+  if(!silent && busy) return toast('执行中...');
+  if(msgs.length === 0) return;
+  
+  activeId = 'c' + Date.now();
+  sessions.list.unshift({ id: activeId, title: '新对话', time: Date.now(), msgs: [] });
+  msgs = [];
+  document.getElementById('feed').innerHTML = '';
+  welcome();
+  saveSessions();
+  closeDrawer();
+}
+
+function delSession(e, id) {
+  e.stopPropagation();
+  sessions.list = sessions.list.filter(s => s.id !== id);
+  if(activeId === id) { 
+    activeId = null; msgs = []; 
+    document.getElementById('feed').innerHTML=''; 
+    welcome(); 
+  }
+  saveSessions();
+  toast('已删除');
+}
+
+function welcome() {
+  const feed = document.getElementById('feed');
+  const h = new Date().getHours();
+  const hi = h<5?'夜深了':h<11?'早上好':h<14?'中午好':h<18?'下午好':'晚上好';
+  feed.innerHTML = `
+    <div class="welcome">
+      <h1>${hi}，今天想做点<em>什么</em>？</h1>
+      <p>可以直接提问，也能联网查资料、写代码并运行，或者做一个马上能玩的网页小游戏。</p>
+      <div class="cards">
+        <button class="chip" onclick="quick('搜一下今天科技圈的新闻')"><b>联网搜索</b><span>获取最新信息</span></button>
+        <button class="chip" onclick="quick('生成一张未来城市的图片')"><b>生成图像</b><span>文本转图像</span></button>
+        <button class="chip" onclick="quick('生成一段赛博朋克城市视频')"><b>生成视频</b><span>文本转视频</span></button>
+        <button class="chip" onclick="quick('搜索今日新闻并生成PPT')"><b>导出 PPT</b><span>信息汇总</span></button>
+      </div>
+    </div>
+  `;
+}
+function quick(txt) { document.getElementById('in').value = txt; document.getElementById('in').focus(); }
+function addUser(text) { let html = `<div class="msg-user"><div class="bubble">${esc(text)}</div></div>`; document.getElementById('feed').insertAdjacentHTML('beforeend', html); scrollBottom(); }
+function addAI(text) {
+  let html = `<div class="msg-ai">${mdRender(text)}</div>`;
+  document.getElementById('feed').insertAdjacentHTML('beforeend', html);
+  scrollBottom();
+  return document.querySelector('.msg-ai:last-child');
+}
+function toast(msg) {
+  const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+function scrollBottom() { const log = document.getElementById('log'); log.scrollTop = log.scrollHeight; }
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function mdRender(src) {
+  if(!src) return '';
+  let str = String(src);
+  if(str.length > 30000) return esc(str.slice(0, 30000)) + '<br><span style="color:var(--red);font-size:12px;">内容过长，已截断显示。</span>';
+  let parts = str.split(/(```[\s\S]*?```)/g);
+  let out = '';
+  for(let p of parts) {
+    if(p.startsWith('```')) {
+      let code = p.replace(/^```\w*\n?/, '').replace(/```$/, '');
+      out += `<div class="cb"><div class="cb-h"><span>CODE</span><button onclick="copyTxt(this)">复制</button></div><pre>${esc(code)}</pre></div>`;
+    } else {
+      let segs = p.split(/(!\[.*?\]\(.*?\))/g);
+      for(let s of segs) {
+        let m = s.match(/!\[.*?\]\((.*?)\)/);
+        if(m) {
+          let url = m[1];
+          out += `<div class="media-box"><img src="${url}" onclick="window.open(this.src)"><a href="${url}" download="image.png" target="_blank" class="media-dl">下载图片</a></div>`;
+        } else {
+          let textHtml = esc(s).replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/`(.*?)`/g, '<code class="ic">$1</code>').replace(/\n/g, '<br>');
+          textHtml = textHtml.replace(/(?<!href="|src=")(https?:\/\/[^\s<>"]+?\.(?:png|jpe?g|gif|webp))/gi, function(match) {
+             return `<br><div class="media-box"><img src="${match}" onclick="window.open(this.src)"><a href="${match}" download="image.png" target="_blank" class="media-dl">下载图片</a></div><br>`;
+          });
+          textHtml = textHtml.replace(/(?<!href="|src=")(https?:\/\/[^\s<>"]+?\.(?:mp4|webm|ogg))/gi, function(match) {
+             return `<br><div class="media-box"><video src="${match}" controls></video><a href="${match}" download="video.mp4" target="_blank" class="media-dl">下载视频</a></div><br>`;
+          });
+          out += textHtml;
+        }
+      }
+    }
+  }
+  return out;
+}
+function copyTxt(btn) {
+  let code = btn.closest('.cb').querySelector('pre').innerText;
+  navigator.clipboard.writeText(code).then(()=>{
+    btn.innerText = '已复制'; setTimeout(()=>btn.innerText='复制', 1500);
+  });
 }
 
 const TOOLS = [
-  { type: 'function', function: { name: 'search_web', description: '搜索互联网。', parameters: { type: 'object', properties: { query: { type: 'string' } }, required: ['query'] } } },
+  { type: 'function', function: { name: 'search_web', description: '搜索互联网获取实时信息（新闻、天气、最新事件）。', parameters: { type: 'object', properties: { query: { type: 'string' } }, required: ['query'] } } },
   { type: 'function', function: { name: 'generate_image', description: '生成图片。', parameters: { type: 'object', properties: { prompt: { type: 'string' } }, required: ['prompt'] } } },
-  { type: 'function', function: { name: 'create_ppt', description: '生成并下载PPT。可以传入图片URL。', parameters: { type: 'object', properties: { filename: { type: 'string' }, slides: { type: 'array', items: { type: 'object', properties: { title: { type: 'string' }, bullets: { type: 'array', items: { type: 'string' } }, imageUrl: { type: 'string' } }, required: ['title', 'bullets'] } } }, required: ['filename', 'slides'] } } },
-  { type: 'function', function: { name: 'write_code', description: '生成代码文件并下载。', parameters: { type: 'object', properties: { filename: { type: 'string' }, code: { type: 'string' } }, required: ['filename', 'code'] } } }
+  { type: 'function', function: { name: 'generate_video', description: '生成视频。', parameters: { type: 'object', properties: { prompt: { type: 'string' } }, required: ['prompt'] } } },
+  { type: 'function', function: { name: 'create_ppt', description: '生成并下载PPT。', parameters: { type: 'object', properties: { filename: { type: 'string' }, slides: { type: 'array', items: { type: 'object', properties: { title: {type:'string'}, bullets: {type:'array', items:{type:'string'}}, imageUrl: {type:'string'} } } } }, required: ['filename', 'slides'] } } }
 ];
 
 async function executeTool(name, args) {
-  if (name === 'search_web') return await doSearch(args.query);
-  if (name === 'generate_image') return await doGenerateImage(args.prompt);
-  if (name === 'create_ppt') return await doCreatePpt(args.filename, args.slides);
-  if (name === 'write_code') return doWriteCode(args.filename, args.code);
-  return '未知工具';
-}
+  const feed = document.getElementById('feed');
+  let card = document.createElement('div');
+  card.className = 'tcard';
+  card.innerHTML = `<div class="tcard-h" onclick="this.parentNode.classList.toggle('open')"><span>调用工具: ${name}</span></div><div class="tcard-b"></div>`;
+  feed.appendChild(card);
+  let body = card.querySelector('.tcard-b');
+  body.textContent = 'Args: ' + JSON.stringify(args, null, 2) + '\n\nProcessing...';
+  scrollBottom();
 
-async function doSearch(query) {
   try {
-    const resp = await fetch(`https://api.duckduckgo.com/?q=${encodeURIComponent(query)}&format=json&no_html=1`);
-    if (!resp.ok) return '搜索失败：HTTP ' + resp.status;
-    const data = await resp.json();
-    if (data.AbstractText) return data.AbstractText;
-    if (data.RelatedTopics && data.RelatedTopics.length > 0) {
-       return data.RelatedTopics.slice(0,3).map(t => t.Text).join('\n');
-    }
-    return '未找到相关结果。';
-  } catch (e) { return '搜索请求失败：' + e.message; }
-}
-
-async function doGenerateImage(prompt) {
-  try {
-    addToolStatus('Agent 正在调用生图工具...');
-    const resp = await fetch(`${API_BASE}/images/generations`, {
-      method: 'POST',
-      headers: { 'Authorization': 'Bearer ' + API_KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: 'agnes-image-2.5-flash', prompt: prompt, size: '1K' })
-    });
-    if (!resp.ok) throw new Error(await resp.text());
-    const data = await resp.json();
-    const url = data.data[0].url;
-    addToolStatus('生图完成');
-    
-    savedMedia.image.push({ prompt, url });
-    generatedResults.push({ type: 'image', prompt, url, time: Date.now() });
-    saveState();
-
-    return `图片生成成功。URL: ${url}`;
-  } catch (e) {
-    return '图片生成失败：' + e.message;
-  }
-}
-
-async function doCreatePpt(filename, slides) {
-  try {
-    const pres = new PptxGenJS();
-    for (const s of slides) {
-      const slide = pres.addSlide();
-      slide.addText(s.title || '未命名标题', { x: 0.5, y: 0.3, w: 9, h: 1, fontSize: 24, bold: true, color: '363636' });
-      
-      if (s.imageUrl) {
-        try {
-          const base64Data = await urlToBase64(s.imageUrl);
-          slide.addImage({ data: base64Data, x: 5.5, y: 1.5, w: 4, h: 3, sizing: { type: 'contain', w: 4, h: 3 } });
-        } catch (e) {
-          slide.addText('(图片加载失败)', { x: 5.5, y: 2.5, w: 4, h: 1, fontSize: 12, color: '999999', align: 'center' });
-        }
-        slide.addText((s.bullets || ['无内容']).map(b => '• ' + b).join('\n'), { x: 0.5, y: 1.5, w: 4.5, h: 3.5, fontSize: 14, color: '555555', valign: 'top' });
-      } else {
-        slide.addText((s.bullets || ['无内容']).map(b => '• ' + b).join('\n'), { x: 0.5, y: 1.5, w: 9, h: 3.5, fontSize: 16, color: '555555', valign: 'top' });
+    if (name === 'search_web') {
+      const resp = await fetch(`https://api.duckduckgo.com/?q=${encodeURIComponent(args.query)}&format=json&no_html=1`);
+      if(!resp.ok) throw new Error('Search failed');
+      const data = await resp.json();
+      let results = [];
+      if(data.AbstractText) results.push(data.AbstractText);
+      if(data.RelatedTopics && data.RelatedTopics.length > 0) {
+        data.RelatedTopics.slice(0, 4).forEach(t => { if(t.Text) results.push(t.Text); });
       }
+      let resText = results.join('\n\n') || '未找到相关结果。';
+      body.textContent = `Success.\nResult:\n${resText}`;
+      return `搜索结果：\n${resText}`;
     }
-    pres.writeFile({ fileName: filename || 'output.pptx' });
-    
-    generatedResults.push({ type: 'ppt', filename: filename || 'output.pptx', time: Date.now() });
-    saveState();
-
-    return 'PPT已生成并开始下载。';
-  } catch (e) { return 'PPT生成失败：' + e.message; }
-}
-
-async function urlToBase64(url) {
-  const resp = await fetch(url);
-  const blob = await resp.blob();
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onloadend = () => resolve(reader.result);
-    reader.onerror = reject;
-    reader.readAsDataURL(blob);
-  });
-}
-
-async function exportResultsPPT() {
-  if (generatedResults.length === 0) {
-    alert('当前没有生成任何成果（图片、视频、代码或 PPT），无法导出。');
-    return;
-  }
-  
-  const btn = document.getElementById('exportBtn');
-  btn.textContent = '生成中...';
-  btn.disabled = true;
-
-  // 仅取最近 10 条，防止数据量过大导致崩溃
-  const exportList = generatedResults.slice(-10);
-
-  const pres = new PptxGenJS();
-  
-  let cover = pres.addSlide();
-  cover.addText('AI 生成成果汇总', { x: 0.5, y: 2, w: 9, h: 1.5, fontSize: 36, bold: true, align: 'center', color: '333333' });
-  cover.addText(new Date().toLocaleString(), { x: 0.5, y: 4, w: 9, h: 0.5, fontSize: 16, align: 'center', color: '666666' });
-
-  for (let i = 0; i < exportList.length; i++) {
-    const res = exportList[i];
-    let slide = pres.addSlide();
-    
-    if (res.type === 'image') {
-      slide.addText(`成果 ${i + 1}：生成的图片`, { x: 0.5, y: 0.3, w: 9, h: 0.8, fontSize: 20, bold: true, color: '333333' });
-      slide.addText(`提示词：${res.prompt || '无'}`, { x: 0.5, y: 1.2, w: 9, h: 1, fontSize: 14, color: '555555' });
-      try { 
-        const base64Data = await urlToBase64(res.url);
-        slide.addImage({ data: base64Data, x: 1.5, y: 2.2, w: 7, h: 4, sizing: { type: 'contain', w: 7, h: 4 } }); 
-      } catch (e) {
-        slide.addText('（图片加载失败或链接已过期）', { x: 0.5, y: 3, w: 9, h: 1, fontSize: 16, color: '999999', align: 'center' });
-      }
-    } 
-    else if (res.type === 'video') {
-      slide.addText(`成果 ${i + 1}：生成的视频`, { x: 0.5, y: 0.3, w: 9, h: 0.8, fontSize: 20, bold: true, color: '333333' });
-      slide.addText(`提示词：${res.prompt || '无'}`, { x: 0.5, y: 1.2, w: 9, h: 1, fontSize: 14, color: '555555' });
-      slide.addText(`视频链接：${res.url}`, { x: 0.5, y: 2.2, w: 9, h: 1, fontSize: 14, color: '#0066cc' });
-    }
-    else if (res.type === 'code') {
-      slide.addText(`成果 ${i + 1}：代码文件 (${res.filename || 'code.txt'})`, { x: 0.5, y: 0.3, w: 9, h: 0.8, fontSize: 20, bold: true, color: '333333' });
-      slide.addText((res.code || '').slice(0, 1000), { x: 0.5, y: 1.2, w: 9, h: 4.5, fontSize: 12, fontFace: 'Courier New', color: '333333', valign: 'top', fill: 'f5f5f5' });
-    }
-    else if (res.type === 'ppt') {
-      slide.addText(`成果 ${i + 1}：PPT 文件`, { x: 0.5, y: 0.3, w: 9, h: 0.8, fontSize: 20, bold: true, color: '333333' });
-      slide.addText(`已生成文件：${res.filename || 'output.pptx'}`, { x: 0.5, y: 1.2, w: 9, h: 1, fontSize: 16, color: '555555' });
-    }
-  }
-  
-  await pres.writeFile({ fileName: '成果汇总报告.pptx' });
-  btn.textContent = '导出成果 PPT';
-  btn.disabled = false;
-}
-
-function doWriteCode(filename, code) {
-  try {
-    const blob = new Blob([code], { type: 'text/plain;charset=utf-8' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = filename || 'code.txt';
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-    
-    generatedResults.push({ type: 'code', filename: filename || 'code.txt', code: code, time: Date.now() });
-    saveState();
-
-    return `代码已生成并开始下载：${filename}`;
-  } catch (e) { return '代码下载失败：' + e.message; }
-}
-
-function copyText(text) {
-  const ta = document.createElement('textarea');
-  ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
-  document.body.appendChild(ta); ta.select();
-  let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
-  document.body.removeChild(ta); return ok;
-}
-
-function renderContent(container, text) {
-  container.innerHTML = '';
-  const parts = text.split(/(```[\s\S]*?```)/g);
-  for (const part of parts) {
-    if (!part) continue;
-    const codeMatch = part.match(/^```(\w*)\n([\s\S]*?)```$/);
-    if (codeMatch) {
-      const lang = codeMatch[1] || 'text';
-      const code = codeMatch[2].replace(/\n$/, '');
-      const block = document.createElement('div');
-      block.className = 'code-block';
-      block.innerHTML = `<div class="code-header"><span class="code-lang">${lang}</span><button class="copy-btn">复制</button></div><pre><code></code></pre>`;
-      block.querySelector('code').textContent = code;
-      block.querySelector('.copy-btn').addEventListener('click', function () {
-        const ok = copyText(code);
-        this.textContent = ok ? '已复制' : '复制失败';
-        if (ok) this.classList.add('copied');
-        setTimeout(() => { this.textContent = '复制'; this.classList.remove('copied'); }, 1500);
-      });
-      container.appendChild(block);
-    } else {
-      const imgRegex = /!\[.*?\]\((.*?)\)/g;
-      let lastIndex = 0; let match;
-      const span = document.createElement('span');
-      while ((match = imgRegex.exec(part)) !== null) {
-        const textBefore = part.slice(lastIndex, match.index);
-        if (textBefore) span.appendChild(document.createTextNode(textBefore));
-        const img = document.createElement('img');
-        img.src = match[1];
-        img.style.maxWidth = '100%'; img.style.borderRadius = '8px'; img.style.marginTop = '8px';
-        span.appendChild(img);
-        lastIndex = imgRegex.lastIndex;
-      }
-      const textAfter = part.slice(lastIndex);
-      if (textAfter) span.appendChild(document.createTextNode(textAfter));
-      span.style.whiteSpace = 'pre-wrap'; span.style.wordBreak = 'break-word';
-      container.appendChild(span);
-    }
-  }
-}
-
-function createMsgWrapper(role, msgId) {
-  const wrapper = document.createElement('div');
-  wrapper.className = `msg-wrapper ${role}`;
-  wrapper.dataset.id = msgId;
-  
-  const deleteBtn = document.createElement('button');
-  deleteBtn.className = 'delete-btn';
-  deleteBtn.textContent = '×';
-  deleteBtn.title = '撤回这条消息';
-  deleteBtn.onclick = () => deleteMessage(msgId);
-  
-  const msgDiv = document.createElement('div');
-  msgDiv.className = 'msg';
-  
-  wrapper.appendChild(deleteBtn);
-  wrapper.appendChild(msgDiv);
-  return wrapper;
-}
-
-function addMessage(role, text, isError = false) {
-  const msgId = 'msg_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
-  
-  if (isError) {
-    const div = document.createElement('div');
-    div.className = 'error';
-    div.textContent = text;
-    chatEl.appendChild(div);
-    chatEl.scrollTop = chatEl.scrollHeight;
-    return;
-  }
-
-  const wrapper = createMsgWrapper(role, msgId);
-  const msgDiv = wrapper.querySelector('.msg');
-  
-  if (role === 'assistant') renderContent(msgDiv, text);
-  else msgDiv.textContent = text;
-  
-  chatEl.appendChild(wrapper);
-  chatEl.scrollTop = chatEl.scrollHeight;
-  
-  return { wrapper, msgDiv, msgId };
-}
-
-function deleteMessage(msgId) {
-  const wrapper = document.querySelector(`.msg-wrapper[data-id="${msgId}"]`);
-  if (wrapper) wrapper.remove();
-}
-
-function addToolStatus(text) {
-  const div = document.createElement('div');
-  div.className = 'tool-status'; div.textContent = text;
-  chatEl.appendChild(div); chatEl.scrollTop = chatEl.scrollHeight;
-}
-
-async function callAgnesStream(messages) {
-  const resp = await fetch(`${API_BASE}/chat/completions`, {
-    method: 'POST',
-    headers: { 'Authorization': 'Bearer ' + API_KEY, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      model: modelSelect.value,
-      messages: messages,
-      tools: TOOLS,
-      stream: true,
-    }),
-  });
-
-  if (!resp.ok) throw new Error(resp.status === 429 ? '触发限流' : '网络或Key错误');
-
-  const reader = resp.body.getReader();
-  const decoder = new TextDecoder('utf-8');
-  let buffer = '';
-  let fullContent = '';
-  let toolCalls = [];
-  
-  const msgId = 'msg_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
-  const wrapper = createMsgWrapper('assistant', msgId);
-  const msgDiv = wrapper.querySelector('.msg');
-  chatEl.appendChild(wrapper);
-  
-  const cursor = document.createElement('span');
-  cursor.className = 'cursor-blink';
-  msgDiv.appendChild(cursor);
-
-  let renderScheduled = false;
-  const scheduleRender = () => {
-    if (renderScheduled) return;
-    renderScheduled = true;
-    requestAnimationFrame(() => {
-      renderScheduled = false;
-      msgDiv.innerHTML = '';
-      renderContent(msgDiv, fullContent);
-      msgDiv.appendChild(cursor);
-      chatEl.scrollTop = chatEl.scrollHeight;
-    });
-  };
-
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    buffer += decoder.decode(value, { stream: true });
-    const lines = buffer.split('\n');
-    buffer = lines.pop() ?? '';
-
-    for (const rawLine of lines) {
-      const line = rawLine.trim();
-      if (!line || !line.startsWith('data:')) continue;
-      const dataStr = line.slice(5).trim();
-      if (dataStr === '[DONE]') break;
-
-      try {
-        const parsed = JSON.parse(dataStr);
-        const delta = parsed.choices?.[0]?.delta;
-        
-        if (delta?.content) {
-          fullContent += delta.content;
-          scheduleRender();
-        }
-        
-        if (delta?.tool_calls) {
-          for (const tc of delta.tool_calls) {
-            if (!toolCalls[tc.index]) {
-              toolCalls[tc.index] = { id: tc.id, type: 'function', function: { name: tc.function?.name || '', arguments: '' } };
-            }
-            if (tc.function?.arguments) {
-              toolCalls[tc.index].function.arguments += tc.function.arguments;
-            }
-          }
-        }
-      } catch (e) {}
-    }
-  }
-
-  cursor.remove();
-  if (fullContent) {
-    renderContent(msgDiv, fullContent);
-    history.push({ role: 'assistant', content: fullContent });
-  } else {
-    wrapper.remove(); 
-  }
-
-  if (toolCalls.length > 0) {
-    const validToolCalls = toolCalls.filter(Boolean);
-    history.push({ role: 'assistant', tool_calls: validToolCalls });
-    return { hasTools: true, toolCalls: validToolCalls };
-  }
-
-  return { hasTools: false };
-}
-
-async function sendAgent() {
-  const text = inputEl.value.trim();
-  if (!text || busy) return;
-
-  busy = true; sendBtn.disabled = true; inputEl.value = '';
-  addMessage('user', text);
-  history.push({ role: 'user', content: text });
-  saveState();
-
-  let round = 0;
-  try {
-    while (round < 6) {
-      round++;
-      const res = await callAgnesStream(history);
-      
-      if (res.hasTools) {
-        for (const tc of res.toolCalls) {
-          let args = {};
-          try { args = JSON.parse(tc.function.arguments); } catch (e) {}
-          addToolStatus('调用工具：' + tc.function.name);
-          const result = await executeTool(tc.function.name, args);
-          addToolStatus('工具返回：' + result.slice(0, 50) + '...');
-          history.push({ role: 'tool', tool_call_id: tc.id, content: result });
-        }
-        saveState();
-        continue; 
-      }
-      break;
-    }
-  } catch (e) {
-    addMessage('assistant', e.message, true);
-  } finally {
-    busy = false; sendBtn.disabled = false; inputEl.focus();
-  }
-}
-
-async function generateMedia(type) {
-  const prompt = inputEl.value.trim();
-  if (!prompt || busy) return;
-
-  busy = true; sendBtn.disabled = true; inputEl.value = '';
-  const resultContainer = document.getElementById(`${type}-result`);
-  resultContainer.innerHTML = '<div class="loading-text">提交任务中...</div>';
-
-  try {
-    if (type === 'image') {
+    else if (name === 'generate_image') {
       const resp = await fetch(`${API_BASE}/images/generations`, {
         method: 'POST',
-        headers: { 'Authorization': 'Bearer ' + API_KEY, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ model: 'agnes-image-2.5-flash', prompt: prompt, size: '1K' })
+        headers: { 'Authorization': 'Bearer ' + getApiKey(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model: 'agnes-image-2.5-flash', prompt: args.prompt, size: '1K' })
       });
       const data = await resp.json();
-      if (!resp.ok) throw new Error(data.error?.message || data.detail || '提交失败');
-      const url = data.data?.[0]?.url || data.url;
-      if (url) {
-        showMediaResult(type, url);
-        savedMedia.image.push({ prompt, url });
-        generatedResults.push({ type: 'image', prompt, url, time: Date.now() });
-        saveState();
-      } else {
-        throw new Error('未获取到图片链接');
-      }
-    } else if (type === 'video') {
+      if(!resp.ok) throw new Error(data.error?.message || 'Failed');
+      const url = data.data?.[0]?.url;
+      body.textContent = `Success.\nURL: ${url}`;
+      return `图片生成成功。请直接在最终回答中使用 Markdown 语法显示图片：![图片](${url})`;
+    } 
+    else if (name === 'generate_video') {
       const submitResp = await fetch(`${API_BASE}/videos`, {
         method: 'POST',
-        headers: { 'Authorization': 'Bearer ' + API_KEY, 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          model: 'agnes-video-2.5-flash',
-          prompt: prompt,
-          seconds: '5',
-          mode: 'text',
-          size: '720P',
-          aspect_ratio: '16:9'
-        })
+        headers: { 'Authorization': 'Bearer ' + getApiKey(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model: 'agnes-video-2.5-flash', prompt: args.prompt, seconds: '5', mode: 'text', size: '720P', aspect_ratio: '16:9' })
       });
       const submitData = await submitResp.json();
-      
-      if (!submitResp.ok) {
-        console.error('提交返回:', submitData);
-        throw new Error(submitData.error?.message || submitData.detail || '提交失败');
-      }
-
+      if(!submitResp.ok) throw new Error(submitData.error?.message || 'Failed');
       const videoId = submitData.video_id || submitData.id;
-      resultContainer.innerHTML = `<div class="loading-text">任务已提交 (ID: ${videoId})，正在生成中...</div>`;
-
+      
+      body.textContent = `Task submitted (ID: ${videoId}). Polling...`;
       let videoUrl = null;
-      for (let i = 0; i < 300; i++) {
+      for(let i=0; i<300; i++) {
         await new Promise(r => setTimeout(r, 2000));
-        const pollResp = await fetch(`${API_ROOT}/agnesapi?video_id=${videoId}&model_name=agnes-video-2.5-flash`, {
-          headers: { 'Authorization': 'Bearer ' + API_KEY }
-        });
-        const pollData = await pollResp.json();
-
-        if (pollData.status === 'completed') {
-          videoUrl = pollData.url;
-          break;
-        } else if (pollData.status === 'failed') {
-          throw new Error(pollData.error?.message || '生成失败');
-        }
-        const progressText = pollData.progress != null ? ` (${pollData.progress}%)` : '';
-        resultContainer.innerHTML = `<div class="loading-text">生成中${progressText}... 已等待 ${(i+1)*2} 秒</div>`;
+        const poll = await fetch(`${API_ROOT}/agnesapi?video_id=${videoId}&model_name=agnes-video-2.5-flash`, { headers: { 'Authorization': 'Bearer ' + getApiKey() } });
+        const pData = await poll.json();
+        if(pData.status === 'completed') { videoUrl = pData.url; break; }
+        if(pData.status === 'failed') throw new Error('Failed');
+        body.textContent = `Generating... ${(i+1)*2}s`;
       }
+      if(!videoUrl) throw new Error('Timeout');
+      body.textContent = `Success.\nURL: ${videoUrl}`;
+      return `视频生成成功。直接回复链接：${videoUrl}`;
+    }
+    else if (name === 'create_ppt') {
+      body.textContent = 'Building PPT...';
+      const pres = new PptxGenJS();
+      for (const s of args.slides) {
+        const slide = pres.addSlide();
+        slide.addText(s.title, { x: 0.5, y: 0.3, w: 9, h: 1, fontSize: 24, bold: true });
+        slide.addText((s.bullets || []).map(b => '• ' + b).join('\n'), { x: 0.5, y: 1.5, w: 9, h: 3.5, fontSize: 16 });
+      }
+      pres.writeFile({ fileName: args.filename || 'output.pptx' });
+      body.textContent = 'File downloaded.';
+      return 'PPT 已生成并下载。';
+    }
+  } catch(e) {
+    body.textContent = 'Error: ' + e.message;
+    return '执行失败: ' + e.message;
+  }
+}
 
-      if (videoUrl) {
-        showMediaResult(type, videoUrl);
-        savedMedia.video.push({ prompt, url: videoUrl });
-        generatedResults.push({ type: 'video', prompt, url: videoUrl, time: Date.now() });
-        saveState();
-      } else {
-        throw new Error('轮询超时（已等待约 10 分钟），请稍后重试或检查任务状态');
+async function sendMsg() {
+  const input = document.getElementById('in');
+  const text = input.value.trim();
+  if(!text || busy) return;
+
+  if(!sessions.list.find(s => s.id === activeId)) {
+    activeId = 'c' + Date.now();
+    sessions.list.unshift({ id: activeId, title: text.slice(0,15), time: Date.now(), msgs: [] });
+  }
+
+  busy = true;
+  input.value = '';
+  input.style.height = 'auto';
+  document.getElementById('go').disabled = true;
+  document.getElementById('feed').querySelector('.welcome')?.remove();
+  
+  addUser(text);
+  msgs.push({ role: 'user', content: text });
+  saveSessions();
+
+  const aiEl = addAI('<span class="cursor-blink"></span>');
+  let fullText = '';
+  let toolCalls = [];
+
+  try {
+    const requestMsgs = [SYS_PROMPT, ...msgs];
+    const resp = await fetch(`${API_BASE}/chat/completions`, {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + getApiKey(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: document.getElementById('msel').value,
+        messages: requestMsgs,
+        tools: TOOLS,
+        stream: true
+      })
+    });
+
+    if(!resp.ok) throw new Error('Request failed');
+
+    const reader = resp.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+
+    while(true) {
+      const { done, value } = await reader.read();
+      if(done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop() || '';
+
+      for(const line of lines) {
+        if(!line.trim() || !line.startsWith('data:')) continue;
+        const dataStr = line.slice(5).trim();
+        if(dataStr === '[DONE]') break;
+        try {
+          const json = JSON.parse(dataStr);
+          const delta = json.choices?.[0]?.delta;
+          
+          if(delta?.content) {
+            fullText += delta.content;
+            aiEl.innerHTML = mdRender(fullText) + '<span class="cursor-blink"></span>';
+            scrollBottom();
+          }
+          
+          if(delta?.tool_calls) {
+            for(const tc of delta.tool_calls) {
+              if(!toolCalls[tc.index]) toolCalls[tc.index] = { id: tc.id, type: 'function', function: { name: tc.function?.name || '', arguments: '' } };
+              if(tc.function?.arguments) toolCalls[tc.index].function.arguments += tc.function.arguments;
+            }
+          }
+        } catch(e){}
       }
     }
-  } catch (e) {
-    resultContainer.innerHTML = `<div class="error">生成失败: ${e.message}</div>`;
+    
+    aiEl.innerHTML = mdRender(fullText) || '...';
+    
+    if(toolCalls.length > 0) {
+      msgs.push({ role: 'assistant', content: fullText || null, tool_calls: toolCalls });
+      for(const tc of toolCalls) {
+        let args = {};
+        try { args = JSON.parse(tc.function.arguments); } catch(e){}
+        const result = await executeTool(tc.function.name, args);
+        msgs.push({ role: 'tool', tool_call_id: tc.id, content: result });
+      }
+      saveSessions();
+      busy = false;
+      document.getElementById('go').disabled = false;
+      sendMsgWithHistory();
+      return;
+    } else {
+      msgs.push({ role: 'assistant', content: fullText });
+      saveSessions();
+    }
+
+  } catch(e) {
+    aiEl.innerHTML = `<span style="color:var(--red)">Error: ${e.message}</span>`;
   } finally {
-    busy = false; sendBtn.disabled = false;
+    busy = false;
+    document.getElementById('go').disabled = false;
   }
 }
 
-function showMediaResult(type, url) {
-  const container = document.getElementById(`${type}-result`);
-  container.innerHTML = '';
-  if (type === 'image') {
-    const img = document.createElement('img'); img.src = url;
-    const a = document.createElement('a'); a.href = url; a.download = 'agnes-image.png'; a.className = 'download-link'; a.textContent = '下载图片';
-    container.appendChild(img); container.appendChild(a);
-  } else {
-    const vid = document.createElement('video'); vid.src = url; vid.controls = true; vid.autoplay = true;
-    const a = document.createElement('a'); a.href = url; a.download = 'agnes-video.mp4'; a.className = 'download-link'; a.textContent = '下载视频';
-    container.appendChild(vid); container.appendChild(a);
+async function sendMsgWithHistory() {
+  const aiEl = addAI('<span class="cursor-blink"></span>');
+  let fullText = '';
+  let toolCalls = [];
+
+  try {
+    const requestMsgs = [SYS_PROMPT, ...msgs];
+    const resp = await fetch(`${API_BASE}/chat/completions`, {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + getApiKey(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: document.getElementById('msel').value, messages: requestMsgs, tools: TOOLS, stream: true })
+    });
+    const reader = resp.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    while(true) {
+      const { done, value } = await reader.read();
+      if(done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop() || '';
+      for(const line of lines) {
+        if(!line.trim() || !line.startsWith('data:')) continue;
+        const dataStr = line.slice(5).trim();
+        if(dataStr === '[DONE]') break;
+        try {
+          const json = JSON.parse(dataStr);
+          const delta = json.choices?.[0]?.delta;
+          if(delta?.content) {
+            fullText += delta.content;
+            aiEl.innerHTML = mdRender(fullText) + '<span class="cursor-blink"></span>';
+            scrollBottom();
+          }
+          if(delta?.tool_calls) {
+            for(const tc of delta.tool_calls) {
+              if(!toolCalls[tc.index]) toolCalls[tc.index] = { id: tc.id, type: 'function', function: { name: tc.function?.name || '', arguments: '' } };
+              if(tc.function?.arguments) toolCalls[tc.index].function.arguments += tc.function.arguments;
+            }
+          }
+        } catch(e){}
+      }
+    }
+    aiEl.innerHTML = mdRender(fullText) || '...';
+    if(toolCalls.length > 0) {
+      msgs.push({ role: 'assistant', content: fullText || null, tool_calls: toolCalls });
+      for(const tc of toolCalls) {
+        let args = {}; try { args = JSON.parse(tc.function.arguments); } catch(e){}
+        const result = await executeTool(tc.function.name, args);
+        msgs.push({ role: 'tool', tool_call_id: tc.id, content: result });
+      }
+      saveSessions();
+      await sendMsgWithHistory();
+    } else {
+      msgs.push({ role: 'assistant', content: fullText });
+      saveSessions();
+    }
+  } catch(e) {
+    aiEl.innerHTML = `<span style="color:var(--red)">Error: ${e.message}</span>`;
   }
 }
 
-async function restoreAll() {
-  loadState();
-  
-  for (const m of history) {
-    if (m.role === 'user') addMessage('user', m.content);
-    else if (m.role === 'assistant' && m.content) addMessage('assistant', m.content);
-  }
-  
-  if (savedMedia.image.length > 0) {
-    const latestImg = savedMedia.image[savedMedia.image.length - 1];
-    showMediaResult('image', latestImg.url);
-  }
-  
-  if (savedMedia.video.length > 0) {
-    const latestVid = savedMedia.video[savedMedia.video.length - 1];
-    showMediaResult('video', latestVid.url);
-  }
+function openDrawer() { document.getElementById('menu').classList.add('open'); document.getElementById('overlay').classList.add('open'); renderSidebar(); }
+function closeDrawer() { document.getElementById('menu').classList.remove('open'); document.getElementById('overlay').classList.remove('open'); }
+document.getElementById('logo').onclick = openDrawer;
+document.getElementById('overlay').onclick = closeDrawer;
+document.getElementById('newTop').onclick = () => { newSession(); };
+document.getElementById('newChat').onclick = () => { newSession(); };
+document.getElementById('themeBtn').onclick = () => {
+  document.documentElement.classList.toggle('dark');
+  mem.set('agnes_theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+};
+if(mem.get('agnes_theme') === 'dark') document.documentElement.classList.add('dark');
+
+function renderSidebar() {
+  const list = document.getElementById('chatList');
+  list.innerHTML = sessions.list.map(s => `
+    <div class="chat-item ${s.id===activeId?'on':''}" onclick="openSession('${s.id}')">
+      <div class="ci-title">${esc(s.title)}</div>
+      <button class="ci-del" onclick="delSession(event, '${s.id}')">×</button>
+    </div>
+  `).join('');
 }
 
-restoreAll();
-
-inputEl.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); }
+document.getElementById('in').addEventListener('keydown', e => {
+  if(e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMsg(); }
 });
+document.getElementById('go').onclick = sendMsg;
+
+document.getElementById('in').addEventListener('input', function() {
+  this.style.height = 'auto';
+  this.style.height = Math.min(this.scrollHeight, 150) + 'px';
+});
+
+function getApiKey() { return mem.get('agnes_key') || API_KEY_DEFAULT; }
+function openApi() { document.getElementById('mask').classList.add('open'); document.getElementById('apiModal').classList.add('open'); document.getElementById('k').value = getApiKey(); }
+function closeApi() { document.getElementById('mask').classList.remove('open'); document.getElementById('apiModal').classList.remove('open'); }
+function saveApi() { mem.set('agnes_key', document.getElementById('k').value.trim()); closeApi(); toast('Saved.'); }
+document.getElementById('apiBtn').onclick = openApi;
+document.getElementById('mask').onclick = closeApi;
+
+document.getElementById('wipe').onclick = () => {
+  sessions = {list:[], active:null}; msgs = []; activeId = null;
+  mem.set('agnes_sessions', JSON.stringify(sessions));
+  document.getElementById('feed').innerHTML = ''; welcome(); closeDrawer(); toast('Cleared.');
+};
+
+document.getElementById('exportPPT').onclick = () => {
+  if(!msgs.length) return toast('No content.');
+  const pres = new PptxGenJS();
+  let cover = pres.addSlide();
+  cover.addText('OUTPUT RECORD', { x: 1, y: 2, w: 8, h: 1.5, fontSize: 36, align: 'center', fontFace: 'Arial' });
+  msgs.forEach(m => {
+    if(m.role === 'tool') return;
+    let s = pres.addSlide();
+    let role = m.role === 'user' ? 'USER' : 'AGENT';
+    s.addText(role, { x: 0.5, y: 0.5, w: 9, fontSize: 16, color: '888888', fontFace: 'Arial' });
+    let content = String(m.content || '');
+    s.addText(content.slice(0, 1000), { x: 0.5, y: 1.2, w: 9, h: 4, fontSize: 14 });
+  });
+  pres.writeFile({ fileName: 'output.pptx' });
+  toast('Downloading...');
+};
+
+welcome();
+if(sessions.list.length > 0) {
+  openSession(sessions.list[0].id);
+} else {
+  newSession(true);
+}
 </script>
 </body>
 </html>
