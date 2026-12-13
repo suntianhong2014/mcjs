@@ -239,6 +239,7 @@ function closePreview() {
   setTimeout(() => { previewIframe.srcdoc = ''; }, 200);
 }
 
+// 监听输入框，动态控制按钮状态
 inputEl.addEventListener('input', function() {
   this.style.height = 'auto';
   this.style.height = Math.min(this.scrollHeight, 150) + 'px';
@@ -256,17 +257,27 @@ inputEl.addEventListener('input', function() {
   }
 });
 
+// 核心交互：打断并发送
 function onGoClick() {
   if (busy) {
-    // 核心打断逻辑
+    // 暂存输入框文字
+    const pendingText = inputEl.value.trim();
+    
+    // 1. 打断当前任务
     if (abortController) {
       abortController.abort();
-      toast('已打断当前生成');
+      toast('已打断当前任务');
     }
-    // 如果输入框有字，立刻接力发送
-    if (inputEl.value.trim().length > 0) {
-      // 延迟 50ms 确保状态复位
-      setTimeout(() => { sendMsg(); }, 50);
+    autoContinue = false; // 关闭自动续写
+    busy = false; // 立刻释放状态
+
+    // 2. 如果输入框有字，重新填入并触发发送
+    if (pendingText) {
+      inputEl.value = pendingText;
+      // 稍微延迟确保上一次请求的 catch 逻辑执行完
+      setTimeout(() => {
+        sendMsg();
+      }, 50);
     } else {
       resetUI();
     }
