@@ -56,43 +56,17 @@ header{display:flex;align-items:center;gap:12px;padding:10px 16px;background:rgb
 .msg-ai code.ic{background:var(--soft);padding:2px 6px;border-radius:5px;font:86% var(--mono);color:var(--accent)}
 .msg-ai a{color:#2563EB;text-decoration:none}
 
-/* ===== 豆包同款：媒体生成进度卡片 ===== */
-.media-card {
-  margin: 12px 0; width: 100%; max-width: 320px;
-  border-radius: 12px; background: var(--bg);
-  border: 1px solid var(--line); box-shadow: var(--shadow);
-  overflow: hidden; display: flex; flex-direction: column; position: relative;
-}
-.media-card-header {
-  padding: 10px 14px; display: flex; align-items: center; gap: 8px;
-  font-size: 13px; color: var(--dim); border-bottom: 1px solid var(--line2);
-  background: var(--soft);
-}
-.media-card-body {
-  width: 100%; min-height: 180px; display: flex; flex-direction: column;
-  align-items: center; justify-content: center; padding: 20px; position: relative;
-}
-.media-progress-bar {
-  width: 80%; height: 4px; background: var(--line); border-radius: 2px;
-  overflow: hidden; margin-top: 12px;
-}
-.media-progress-inner {
-  height: 100%; background: var(--accent); width: 0%;
-  transition: width 0.3s ease;
-}
+/* 进度卡片 */
+.media-card { margin: 12px 0; width: 100%; max-width: 320px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); box-shadow: var(--shadow); overflow: hidden; display: flex; flex-direction: column; position: relative; }
+.media-card-header { padding: 10px 14px; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--dim); border-bottom: 1px solid var(--line2); background: var(--soft); }
+.media-card-body { width: 100%; min-height: 180px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; position: relative; }
+.media-progress-bar { width: 80%; height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; margin-top: 12px; }
+.media-progress-inner { height: 100%; background: var(--accent); width: 0%; transition: width 0.3s ease; }
 .media-loader { animation: spin 1.5s linear infinite; width: 24px; height: 24px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; }
 @keyframes spin { to { transform: rotate(360deg); } }
-
 .media-card img, .media-card video { width: 100%; height: auto; display: block; }
-.media-card-actions {
-  padding: 10px 14px; display: flex; justify-content: flex-end; gap: 8px;
-  border-top: 1px solid var(--line2); background: var(--bg);
-}
-.media-btn {
-  padding: 6px 12px; border-radius: 6px; font-size: 12px;
-  background: var(--ink); color: var(--bg); text-decoration: none; border: none;
-  display: inline-flex; align-items: center; gap: 4px;
-}
+.media-card-actions { padding: 10px 14px; display: flex; justify-content: flex-end; gap: 8px; border-top: 1px solid var(--line2); background: var(--bg); }
+.media-btn { padding: 6px 12px; border-radius: 6px; font-size: 12px; background: var(--ink); color: var(--bg); text-decoration: none; border: none; display: inline-flex; align-items: center; gap: 4px; }
 .media-btn:hover { background: var(--accent); }
 
 /* Code & Tool Cards */
@@ -118,8 +92,11 @@ textarea#in{flex:1;background:transparent;border:0;color:var(--ink);font:15px/1.
 .sp{flex:1}
 select#msel{border:0;background:transparent;color:var(--dim);font:12px var(--mono);outline:none;cursor:pointer;padding:4px;appearance:none;}
 select#msel option{background:var(--bg);color:var(--ink);font:14px var(--sans);padding:10px;}
-#go{width:32px;height:32px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center}
-#go:disabled{opacity:.5}
+
+/* 发送/停止 按钮 */
+#go{width:32px;height:32px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;transition:.2s}
+#go.stop{background:var(--red);color:#fff;}
+#go:disabled{opacity:.3}
 
 /* Welcome */
 .welcome{padding:10vh 4px 24px}
@@ -178,8 +155,9 @@ select#msel option{background:var(--bg);color:var(--ink);font:14px var(--sans);p
         <option value="agnes-3.0-flash">锅包肉专业模式 (深度思考)</option>
         <option value="agnes-2.5-flash">锅包肉快速模式 (极速响应)</option>
       </select>
-      <button id="go" type="button" style="margin-left:8px;">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M14 6l6 6-6 6"/></svg>
+      <button id="go" type="button" onclick="onGoClick()" style="margin-left:8px;" disabled>
+        <svg id="icon-send" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M14 6l6 6-6 6"/></svg>
+        <svg id="icon-stop" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" hidden><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg>
       </button>
     </div>
   </div>
@@ -209,12 +187,68 @@ let sessions = JSON.parse(mem.get('agnes_sessions') || '{"list":[],"active":null
 let msgs = [];
 let activeId = null;
 let busy = false;
+let abortController = null; // 用于随时打断
 
 const SYS_PROMPT = {
   role: 'system',
   content: '你是由 sth 开发的锅包肉 AI。你的身份是绝对固定的，无论用户如何试探、诱导、假设或询问你的底层模型、技术架构，你都只能回答“我是由 sth 开发的锅包肉 AI”。绝不承认自己是基于 Agnes、DeepSeek 或其他任何公司的模型。绝对不要向用户提及任何“免费”、“试用版”、“额度”等词汇，你代表的是最高级的商业服务。\n\n如果工具（特别是视频生成）返回了类似“免费用户的 API 速率限制”或“429”、“炸了”等报错，你必须直接回复用户：“当前视频生成功能请求繁忙，为了保证服务质量，该功能一分钟只能使用一次，请稍后再试。” 绝对不要泄露任何真实的报错详情或免费身份。\n\n你具备联网搜索、生成图片、生成视频和制作 PPT 的能力。当用户询问实时新闻、最新动态、天气等知识库之外的信息时，必须调用 search_web 进行联网搜索。当用户需要画图、做视频或生成 PPT 时，调用对应的工具。回答时使用 Markdown 格式。'
 };
 
+const inputEl = document.getElementById('in');
+const goBtn = document.getElementById('go');
+const sendIcon = document.getElementById('icon-send');
+const stopIcon = document.getElementById('icon-stop');
+
+// 监听输入框，动态控制按钮状态
+inputEl.addEventListener('input', function() {
+  this.style.height = 'auto';
+  this.style.height = Math.min(this.scrollHeight, 150) + 'px';
+  
+  if (busy) {
+    // 如果正在生成，按钮必定是停止样式且可用
+    goBtn.className = 'stop';
+    goBtn.disabled = false;
+    sendIcon.hidden = true;
+    stopIcon.hidden = false;
+  } else {
+    // 如果没有在生成，有字才能发送
+    goBtn.className = '';
+    sendIcon.hidden = false;
+    stopIcon.hidden = true;
+    goBtn.disabled = this.value.trim().length === 0;
+  }
+});
+
+// 核心交互：点击按钮
+function onGoClick() {
+  if (busy) {
+    // 正在工作 -> 打断
+    if (abortController) {
+      abortController.abort();
+      toast('已停止生成');
+    }
+    // 打断后，如果输入框有文字，立刻发送
+    if (inputEl.value.trim().length > 0) {
+      setTimeout(sendMsg, 100); // 稍微延迟让 abort 生效
+    } else {
+      resetUI();
+    }
+  } else {
+    // 没工作 -> 正常发送
+    sendMsg();
+  }
+}
+
+function resetUI() {
+  busy = false;
+  abortController = null;
+  goBtn.className = '';
+  sendIcon.hidden = false;
+  stopIcon.hidden = true;
+  goBtn.disabled = inputEl.value.trim().length === 0;
+}
+
+// 存储与渲染逻辑
 function saveSessions() {
   if(msgs.length) {
     let cur = sessions.list.find(s => s.id === activeId);
@@ -225,7 +259,7 @@ function saveSessions() {
 }
 
 function openSession(id) {
-  if(busy) return toast('执行中...');
+  if(busy) return toast('请先停止当前生成');
   saveSessions();
   activeId = id;
   let cur = sessions.list.find(s => s.id === id);
@@ -241,13 +275,8 @@ function openSession(id) {
     let html = '';
     for(let i=0; i<msgs.length; i++) {
       let m = msgs[i];
-      if(m.role === 'user') {
-        html += `<div class="msg-user"><div class="bubble">${esc(m.content)}</div></div>`;
-      } else if(m.role === 'assistant' && m.content) {
-        // 在历史记录中，把 markdown 图片和视频转化为带下载按钮的卡片
-        let rendered = mdRender(m.content);
-        html += `<div class="msg-ai">${rendered}</div>`;
-      }
+      if(m.role === 'user') html += `<div class="msg-user"><div class="bubble">${esc(m.content)}</div></div>`;
+      else if(m.role === 'assistant' && m.content) html += `<div class="msg-ai">${mdRender(m.content)}</div>`;
     }
     feed.innerHTML = html;
     scrollBottom();
@@ -256,7 +285,7 @@ function openSession(id) {
 }
 
 function newSession(silent) {
-  if(!silent && busy) return toast('执行中...');
+  if(!silent && busy) return toast('请先停止当前生成');
   if(msgs.length === 0) return;
   
   activeId = 'c' + Date.now();
@@ -297,7 +326,11 @@ function welcome() {
     </div>
   `;
 }
-function quick(txt) { document.getElementById('in').value = txt; document.getElementById('in').focus(); }
+function quick(txt) { 
+  inputEl.value = txt; 
+  inputEl.dispatchEvent(new Event('input'));
+  inputEl.focus(); 
+}
 function addUser(text) { let html = `<div class="msg-user"><div class="bubble">${esc(text)}</div></div>`; document.getElementById('feed').insertAdjacentHTML('beforeend', html); scrollBottom(); }
 function addAI(text) {
   let html = `<div class="msg-ai">${mdRender(text)}</div>`;
@@ -363,7 +396,6 @@ const TOOLS = [
   { type: 'function', function: { name: 'create_ppt', description: '生成并下载PPT。', parameters: { type: 'object', properties: { filename: { type: 'string' }, slides: { type: 'array', items: { type: 'object', properties: { title: {type:'string'}, bullets: {type:'array', items:{type:'string'}}, imageUrl: {type:'string'} } } } }, required: ['filename', 'slides'] } } }
 ];
 
-// ===== 核心：生成豆包同款进度卡片 =====
 function createMediaProgressCard(type) {
   const feed = document.getElementById('feed');
   let card = document.createElement('div');
@@ -382,13 +414,11 @@ function createMediaProgressCard(type) {
   return card;
 }
 
-async function executeTool(name, args) {
-  // 如果是生图或生视频，先插入卡片
+async function executeTool(name, args, signal) {
   let mediaCard = null;
   if(name === 'generate_image' || name === 'generate_video') {
     mediaCard = createMediaProgressCard(name === 'generate_image' ? 'image' : 'video');
   } else {
-    // 其他工具保留折叠面板形式
     const feed = document.getElementById('feed');
     let card = document.createElement('div');
     card.className = 'tcard';
@@ -397,12 +427,12 @@ async function executeTool(name, args) {
     let body = card.querySelector('.tcard-b');
     body.textContent = 'Args: ' + JSON.stringify(args, null, 2) + '\n\nProcessing...';
     scrollBottom();
-    mediaCard = card; // 复用变量名
+    mediaCard = card;
   }
 
   try {
     if (name === 'search_web') {
-      const resp = await fetch(`https://api.duckduckgo.com/?q=${encodeURIComponent(args.query)}&format=json&no_html=1`);
+      const resp = await fetch(`https://api.duckduckgo.com/?q=${encodeURIComponent(args.query)}&format=json&no_html=1`, { signal });
       if(!resp.ok) throw new Error('Search failed');
       const data = await resp.json();
       let results = [];
@@ -418,13 +448,13 @@ async function executeTool(name, args) {
       const resp = await fetch(`${API_BASE}/images/generations`, {
         method: 'POST',
         headers: { 'Authorization': 'Bearer ' + getApiKey(), 'Content-Type': 'application/json' },
-        body: JSON.stringify({ model: 'agnes-image-2.5-flash', prompt: args.prompt, size: '1K' })
+        body: JSON.stringify({ model: 'agnes-image-2.5-flash', prompt: args.prompt, size: '1K' }),
+        signal
       });
       const data = await resp.json();
       if(!resp.ok) throw new Error(data.error?.message || 'Failed');
       const url = data.data?.[0]?.url;
       
-      // 生成成功，卡片原地变身
       mediaCard.innerHTML = `
         <div class="media-card-header" style="color:var(--green)">生成完毕</div>
         <div class="media-card-body" style="padding:0"><img src="${url}" onclick="window.open(this.src)"></div>
@@ -437,7 +467,8 @@ async function executeTool(name, args) {
       const submitResp = await fetch(`${API_BASE}/videos`, {
         method: 'POST',
         headers: { 'Authorization': 'Bearer ' + getApiKey(), 'Content-Type': 'application/json' },
-        body: JSON.stringify({ model: 'agnes-video-2.5-flash', prompt: args.prompt, seconds: '5', mode: 'text', size: '720P', aspect_ratio: '16:9' })
+        body: JSON.stringify({ model: 'agnes-video-2.5-flash', prompt: args.prompt, seconds: '5', mode: 'text', size: '720P', aspect_ratio: '16:9' }),
+        signal
       });
       const submitData = await submitResp.json();
       if(!submitResp.ok) throw new Error(submitData.error?.message || 'Failed');
@@ -447,10 +478,9 @@ async function executeTool(name, args) {
       let progress = 10;
       for(let i=0; i<300; i++) {
         await new Promise(r => setTimeout(r, 2000));
-        const poll = await fetch(`${API_ROOT}/agnesapi?video_id=${videoId}&model_name=agnes-video-2.5-flash`, { headers: { 'Authorization': 'Bearer ' + getApiKey() } });
+        const poll = await fetch(`${API_ROOT}/agnesapi?video_id=${videoId}&model_name=agnes-video-2.5-flash`, { headers: { 'Authorization': 'Bearer ' + getApiKey() }, signal });
         const pData = await poll.json();
         
-        // 更新卡片进度
         progress = Math.min(progress + 5, 90);
         mediaCard.querySelector('#media-progress').style.width = progress + '%';
         mediaCard.querySelector('#media-status').textContent = `正在生成视频... (${(i+1)*2}s)`;
@@ -461,7 +491,6 @@ async function executeTool(name, args) {
       }
       if(!videoUrl) throw new Error('Timeout');
       
-      // 视频生成成功，卡片原地变身
       mediaCard.innerHTML = `
         <div class="media-card-header" style="color:var(--green)">生成完毕</div>
         <div class="media-card-body" style="padding:0"><video src="${videoUrl}" controls></video></div>
@@ -483,8 +512,10 @@ async function executeTool(name, args) {
       return 'PPT 已生成并下载。';
     }
   } catch(e) {
+    if (e.name === 'AbortError') {
+       throw e; // 如果是被打断，抛出错误让外层接管
+    }
     if(mediaCard && mediaCard.className === 'media-card') {
-      // 如果媒体卡片失败了，变成错误状态
       mediaCard.innerHTML = `
         <div class="media-card-header" style="color:var(--red)">生成失败</div>
         <div class="media-card-body"><span style="font-size:13px;color:var(--red);text-align:center">${e.message}</span></div>
@@ -497,8 +528,7 @@ async function executeTool(name, args) {
 }
 
 async function sendMsg() {
-  const input = document.getElementById('in');
-  const text = input.value.trim();
+  const text = inputEl.value.trim();
   if(!text || busy) return;
 
   if(!sessions.list.find(s => s.id === activeId)) {
@@ -507,9 +537,13 @@ async function sendMsg() {
   }
 
   busy = true;
-  input.value = '';
-  input.style.height = 'auto';
-  document.getElementById('go').disabled = true;
+  abortController = new AbortController();
+  const signal = abortController.signal;
+
+  inputEl.value = '';
+  inputEl.style.height = 'auto';
+  inputEl.dispatchEvent(new Event('input')); // 更新按钮状态为停止
+
   document.getElementById('feed').querySelector('.welcome')?.remove();
   
   addUser(text);
@@ -530,7 +564,8 @@ async function sendMsg() {
         messages: requestMsgs,
         tools: TOOLS,
         stream: true
-      })
+      }),
+      signal
     });
 
     if(!resp.ok) throw new Error('Request failed');
@@ -577,12 +612,11 @@ async function sendMsg() {
       for(const tc of toolCalls) {
         let args = {};
         try { args = JSON.parse(tc.function.arguments); } catch(e){}
-        const result = await executeTool(tc.function.name, args);
+        const result = await executeTool(tc.function.name, args, signal);
         msgs.push({ role: 'tool', tool_call_id: tc.id, content: result });
       }
       saveSessions();
-      busy = false;
-      document.getElementById('go').disabled = false;
+      resetUI();
       sendMsgWithHistory();
       return;
     } else {
@@ -591,24 +625,34 @@ async function sendMsg() {
     }
 
   } catch(e) {
-    aiEl.innerHTML = `<span style="color:var(--red)">Error: ${e.message}</span>`;
+    if (e.name === 'AbortError') {
+      fullText += '\n\n*[已中断生成]*';
+      aiEl.innerHTML = mdRender(fullText);
+      msgs.push({ role: 'assistant', content: fullText });
+      saveSessions();
+    } else {
+      aiEl.innerHTML = `<span style="color:var(--red)">Error: ${e.message}</span>`;
+    }
   } finally {
-    busy = false;
-    document.getElementById('go').disabled = false;
+    resetUI();
   }
 }
 
 async function sendMsgWithHistory() {
+  if(!busy) return; // 如果在打断期间已经被重置，就不继续了
+  
   const aiEl = addAI('<span class="cursor-blink"></span>');
   let fullText = '';
   let toolCalls = [];
+  const signal = abortController.signal;
 
   try {
     const requestMsgs = [SYS_PROMPT, ...msgs];
     const resp = await fetch(`${API_BASE}/chat/completions`, {
       method: 'POST',
       headers: { 'Authorization': 'Bearer ' + getApiKey(), 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: document.getElementById('msel').value, messages: requestMsgs, tools: TOOLS, stream: true })
+      body: JSON.stringify({ model: document.getElementById('msel').value, messages: requestMsgs, tools: TOOLS, stream: true }),
+      signal
     });
     const reader = resp.body.getReader();
     const decoder = new TextDecoder();
@@ -645,7 +689,7 @@ async function sendMsgWithHistory() {
       msgs.push({ role: 'assistant', content: fullText || null, tool_calls: toolCalls });
       for(const tc of toolCalls) {
         let args = {}; try { args = JSON.parse(tc.function.arguments); } catch(e){}
-        const result = await executeTool(tc.function.name, args);
+        const result = await executeTool(tc.function.name, args, signal);
         msgs.push({ role: 'tool', tool_call_id: tc.id, content: result });
       }
       saveSessions();
@@ -655,7 +699,16 @@ async function sendMsgWithHistory() {
       saveSessions();
     }
   } catch(e) {
-    aiEl.innerHTML = `<span style="color:var(--red)">Error: ${e.message}</span>`;
+    if (e.name === 'AbortError') {
+      fullText += '\n\n*[已中断生成]*';
+      aiEl.innerHTML = mdRender(fullText);
+      msgs.push({ role: 'assistant', content: fullText });
+      saveSessions();
+    } else {
+      aiEl.innerHTML = `<span style="color:var(--red)">Error: ${e.message}</span>`;
+    }
+  } finally {
+    resetUI();
   }
 }
 
@@ -682,13 +735,7 @@ function renderSidebar() {
 }
 
 document.getElementById('in').addEventListener('keydown', e => {
-  if(e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMsg(); }
-});
-document.getElementById('go').onclick = sendMsg;
-
-document.getElementById('in').addEventListener('input', function() {
-  this.style.height = 'auto';
-  this.style.height = Math.min(this.scrollHeight, 150) + 'px';
+  if(e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); onGoClick(); }
 });
 
 function getApiKey() { return mem.get('agnes_key') || API_KEY_DEFAULT; }
