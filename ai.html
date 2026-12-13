@@ -99,9 +99,8 @@ textarea#in{flex:1;background:transparent;border:0;color:var(--ink);font:15px/1.
 select#msel{border:0;background:transparent;color:var(--dim);font:12px var(--mono);outline:none;cursor:pointer;padding:4px;appearance:none;}
 select#msel option{background:var(--bg);color:var(--ink);font:14px var(--sans);padding:10px;}
 
-/* 发送/停止 按钮 */
+/* 发送按钮 (统一为黑色箭头) */
 #go{width:32px;height:32px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;transition:.2s}
-#go.stop{background:var(--red);color:#fff;}
 #go:disabled{opacity:.3}
 
 /* Welcome */
@@ -171,9 +170,9 @@ select#msel option{background:var(--bg);color:var(--ink);font:14px var(--sans);p
         <option value="agnes-3.0-flash">锅包肉专业模式 (深度思考)</option>
         <option value="agnes-2.5-flash">锅包肉快速模式 (极速响应)</option>
       </select>
+      <!-- 统一为发送箭头 -->
       <button id="go" type="button" onclick="onGoClick()" style="margin-left:8px;" disabled>
-        <svg id="icon-send" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M14 6l6 6-6 6"/></svg>
-        <svg id="icon-stop" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" hidden><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg>
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M14 6l6 6-6 6"/></svg>
       </button>
     </div>
   </div>
@@ -225,8 +224,6 @@ const SYS_PROMPT = {
 
 const inputEl = document.getElementById('in');
 const goBtn = document.getElementById('go');
-const sendIcon = document.getElementById('icon-send');
-const stopIcon = document.getElementById('icon-stop');
 
 const previewModal = document.getElementById('previewModal');
 const previewIframe = document.getElementById('previewIframe');
@@ -239,22 +236,13 @@ function closePreview() {
   setTimeout(() => { previewIframe.srcdoc = ''; }, 200);
 }
 
-// 监听输入框，动态控制按钮状态
+// 监听输入框，动态控制发送按钮是否可用
 inputEl.addEventListener('input', function() {
   this.style.height = 'auto';
   this.style.height = Math.min(this.scrollHeight, 150) + 'px';
   
-  if (busy) {
-    goBtn.className = 'stop';
-    goBtn.disabled = false;
-    sendIcon.hidden = true;
-    stopIcon.hidden = false;
-  } else {
-    goBtn.className = '';
-    sendIcon.hidden = false;
-    stopIcon.hidden = true;
-    goBtn.disabled = this.value.trim().length === 0;
-  }
+  // 只要有字就可以按，不管是不是在生成中
+  goBtn.disabled = this.value.trim().length === 0;
 });
 
 // 核心交互：打断并发送
@@ -291,9 +279,6 @@ function resetUI() {
   abortController = null;
   autoContinue = false;
   retryCount = 0;
-  goBtn.className = '';
-  sendIcon.hidden = false;
-  stopIcon.hidden = true;
   goBtn.disabled = inputEl.value.trim().length === 0;
 }
 
