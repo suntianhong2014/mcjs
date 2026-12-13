@@ -188,7 +188,7 @@ let msgs = [];
 let activeId = null;
 let busy = false;
 let abortController = null;
-let autoContinue = false; // 是否允许网络错误时自动续写
+let autoContinue = false;
 
 const SYS_PROMPT = {
   role: 'system',
@@ -389,11 +389,37 @@ function mdRender(src) {
   }
   return out;
 }
+
+// ===== 修复：兼容所有环境的复制方案 =====
 function copyTxt(btn) {
   let code = btn.closest('.cb').querySelector('pre').innerText;
-  navigator.clipboard.writeText(code).then(()=>{
-    btn.innerText = '已复制'; setTimeout(()=>btn.innerText='复制', 1500);
-  });
+  
+  const doFallback = () => {
+    const ta = document.createElement('textarea');
+    ta.value = code;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand('copy');
+      btn.innerText = '已复制';
+      setTimeout(()=>btn.innerText='复制', 1500);
+    } catch (e) {
+      btn.innerText = '复制失败';
+      setTimeout(()=>btn.innerText='复制', 1500);
+    }
+    document.body.removeChild(ta);
+  };
+
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(code).then(() => {
+      btn.innerText = '已复制';
+      setTimeout(()=>btn.innerText='复制', 1500);
+    }).catch(doFallback);
+  } else {
+    doFallback();
+  }
 }
 
 const TOOLS = [
@@ -532,7 +558,6 @@ async function executeTool(name, args, signal) {
   }
 }
 
-// ===== 核心主逻辑，加入自动重试和容错 =====
 async function sendMsg(isRetry = false) {
   const text = isRetry ? '' : inputEl.value.trim();
   if(!text && !isRetry) return;
@@ -545,7 +570,7 @@ async function sendMsg(isRetry = false) {
     }
     busy = true;
     abortController = new AbortController();
-    autoContinue = true; // 允许自动续写
+    autoContinue = true;
     inputEl.value = '';
     inputEl.style.height = 'auto';
     inputEl.dispatchEvent(new Event('input'));
@@ -559,7 +584,6 @@ async function sendMsg(isRetry = false) {
   const signal = abortController.signal;
   let aiEl;
   if(isRetry) {
-    // 续写时，找到最后一个 AI 气泡，无缝追加
     aiEl = document.querySelector('.msg-ai:last-child');
   } else {
     aiEl = addAI('<span class="cursor-blink"></span>');
@@ -570,7 +594,6 @@ async function sendMsg(isRetry = false) {
 
   try {
     const requestMsgs = [SYS_PROMPT, ...msgs];
-    // 如果是续写，追加一个系统指令告诉它继续
     if(isRetry) {
       requestMsgs.push({ role: 'system', content: '（系统提示：刚才的输出因为网络原因意外中断了，请直接从断开的地方继续输出，不要说任何多余的话。）' });
     }
@@ -611,7 +634,6 @@ async function sendMsg(isRetry = false) {
           
           if(delta?.content) {
             fullText += delta.content;
-            // 续写时，取之前的历史内容加上新内容
             let displayText = isRetry ? (msgs[msgs.length-1].content + fullText) : fullText;
             aiEl.innerHTML = mdRender(displayText) + '<span class="cursor-blink"></span>';
             scrollBottom();
@@ -624,18 +646,15 @@ async function sendMsg(isRetry = false) {
             }
           }
         } catch(e) {
-           // 如果是 JSON 解析错误，说明网络波动导致数据块坏了，直接跳过这个坏块继续读后面的
            console.warn('跳过损坏的数据块');
         }
       }
     }
     
-    // 流结束
     let finalContent = fullText;
     if(isRetry) {
-      // 合并之前的内容
       finalContent = msgs[msgs.length-1].content + fullText;
-      msgs.pop(); // 弹出旧的助手消息
+      msgs.pop();
     }
     
     aiEl.innerHTML = mdRender(finalContent) || '...';
@@ -670,12 +689,10 @@ async function sendMsg(isRetry = false) {
          msgs[msgs.length-1].content = displayText;
       }
       saveSessions();
-      autoContinue = false; // 手动停止，不触发自动续写
+      autoContinue = false;
     } else {
-      // 网络崩溃或超时
       if(autoContinue) {
         console.warn('网络异常，准备自动续写...');
-        // 先把已经生成的部分存下来
         let partialText = fullText;
         if(isRetry) partialText = msgs[msgs.length-1].content + fullText;
         
@@ -683,11 +700,10 @@ async function sendMsg(isRetry = false) {
         else msgs[msgs.length-1].content = partialText;
         saveSessions();
         
-        // 延迟 1.5 秒后自动触发续写
         setTimeout(() => {
           if(busy && autoContinue) sendMsg(true);
         }, 1500);
-        return; // 不进入 finally，保持 busy 状态
+        return;
       } else {
         aiEl.innerHTML += `<br><span style="color:var(--red)">Error: 网络中断</span>`;
       }
