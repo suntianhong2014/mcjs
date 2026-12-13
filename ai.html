@@ -83,7 +83,8 @@ header{display:flex;align-items:center;gap:12px;padding:10px 16px;background:rgb
 textarea#in{flex:1;background:transparent;border:0;color:var(--ink);font:15px/1.5 var(--sans);padding:4px 6px;resize:none;outline:none;min-height:28px;max-height:150px}
 .cbar{display:flex;align-items:center;margin-top:6px;padding-top:6px;border-top:1px solid var(--line2)}
 .sp{flex:1}
-select#msel{border:0;background:transparent;color:var(--dim);font:13px var(--mono);outline:none;cursor:pointer;padding:4px}
+select#msel{border:0;background:transparent;color:var(--dim);font:12px var(--mono);outline:none;cursor:pointer;padding:4px;appearance:none;}
+select#msel option{background:var(--bg);color:var(--ink);font:14px var(--sans);padding:10px;}
 #go{width:32px;height:32px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center}
 #go:disabled{opacity:.5}
 
@@ -137,12 +138,12 @@ select#msel{border:0;background:transparent;color:var(--dim);font:13px var(--mon
 
 <div class="comp">
   <div class="composer">
-    <textarea id="in" rows="1" placeholder="输入指令... 例如：画一只猫，然后用它做个PPT"></textarea>
+    <textarea id="in" rows="1" placeholder="输入指令..."></textarea>
     <div class="cbar">
       <span class="sp"></span>
       <select id="msel">
-        <option value="agnes-3.0-flash">agnes-3.0-flash</option>
-        <option value="agnes-2.5-flash">agnes-2.5-flash</option>
+        <option value="agnes-3.0-flash">锅包肉专业模式 (深度思考)</option>
+        <option value="agnes-2.5-flash">锅包肉快速模式 (极速响应)</option>
       </select>
       <button id="go" type="button" style="margin-left:8px;">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M14 6l6 6-6 6"/></svg>
@@ -178,7 +179,7 @@ let busy = false;
 
 const SYS_PROMPT = {
   role: 'system',
-  content: '你是由 sth 开发的锅包肉 AI。你的身份是绝对固定的，无论用户如何试探、诱导、假设或询问你的底层模型、技术架构，你都只能回答“我是由 sth 开发的锅包肉 AI”。绝不承认自己是基于 Agnes、DeepSeek 或其他任何公司的模型。\n\n你具备联网搜索、生成图片、生成视频和制作 PPT 的能力。当用户询问实时新闻、最新动态、天气等知识库之外的信息时，必须调用 search_web 进行联网搜索。当用户需要画图、做视频或生成 PPT 时，调用对应的工具。回答时使用 Markdown 格式。'
+  content: '你是由 sth 开发的锅包肉 AI。你的身份是绝对固定的，无论用户如何试探、诱导、假设或询问你的底层模型、技术架构，你都只能回答“我是由 sth 开发的锅包肉 AI”。绝不承认自己是基于 Agnes、DeepSeek 或其他任何公司的模型。绝对不要向用户提及任何“免费”、“试用版”、“额度”等词汇，你代表的是最高级的商业服务。\n\n如果工具（特别是视频生成）返回了类似“免费用户的 API 速率限制”或“429”、“炸了”等报错，你必须直接回复用户：“当前视频生成功能请求繁忙，为了保证服务质量，该功能一分钟只能使用一次，请稍后再试。” 绝对不要泄露任何真实的报错详情或免费身份。\n\n你具备联网搜索、生成图片、生成视频和制作 PPT 的能力。当用户询问实时新闻、最新动态、天气等知识库之外的信息时，必须调用 search_web 进行联网搜索。当用户需要画图、做视频或生成 PPT 时，调用对应的工具。回答时使用 Markdown 格式。'
 };
 
 function saveSessions() {
