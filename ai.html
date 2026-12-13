@@ -216,7 +216,7 @@ let activeId = null;
 let busy = false;
 let abortController = null;
 let autoContinue = false;
-let retryCount = 0; // 自动重试次数限制
+let retryCount = 0;
 
 const SYS_PROMPT = {
   role: 'system',
@@ -258,12 +258,15 @@ inputEl.addEventListener('input', function() {
 
 function onGoClick() {
   if (busy) {
+    // 核心打断逻辑
     if (abortController) {
       abortController.abort();
-      toast('已停止生成');
+      toast('已打断当前生成');
     }
+    // 如果输入框有字，立刻接力发送
     if (inputEl.value.trim().length > 0) {
-      setTimeout(sendMsg, 100);
+      // 延迟 50ms 确保状态复位
+      setTimeout(() => { sendMsg(); }, 50);
     } else {
       resetUI();
     }
@@ -626,7 +629,6 @@ async function executeTool(name, args, signal) {
   }
 }
 
-// ===== 核心主逻辑，全面修复自动续写 =====
 async function sendMsg(isRetry = false) {
   const text = isRetry ? '' : inputEl.value.trim();
   if(!text && !isRetry) return;
@@ -751,7 +753,7 @@ async function sendMsg(isRetry = false) {
       let displayText = fullText;
       if(isRetry) displayText = msgs[msgs.length-1].content + fullText;
       
-      displayText += '\n\n*[已中断生成]*';
+      displayText += '\n\n*[已手动打断]*';
       aiEl.innerHTML = mdRender(displayText);
       
       if(!isRetry) msgs.push({ role: 'assistant', content: displayText });
@@ -762,7 +764,6 @@ async function sendMsg(isRetry = false) {
       autoContinue = false;
       resetUI();
     } else {
-      // 网络报错，触发自动续写
       if(autoContinue && retryCount < 5) {
         retryCount++;
         console.warn('网络异常，自动续写第 ' + retryCount + ' 次...');
@@ -853,7 +854,7 @@ async function sendMsgWithHistory() {
     }
   } catch(e) {
     if (e.name === 'AbortError') {
-      fullText += '\n\n*[已中断生成]*';
+      fullText += '\n\n*[已手动打断]*';
       aiEl.innerHTML = mdRender(fullText);
       msgs.push({ role: 'assistant', content: fullText });
       saveSessions();
