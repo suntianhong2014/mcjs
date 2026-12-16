@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>阅读</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+</head>
+<body data-page="reader">
+  <header class="topbar reader-bar">
+    <button id="toggle-sidebar" class="icon-btn" aria-label="目录">☰</button>
+    <span id="book-title" class="book-title"></span>
+    <div class="tools">
+      <button id="font-minus" class="icon-btn">A-</button>
+      <button id="font-plus" class="icon-btn">A+</button>
+      <button id="theme-btn" class="icon-btn">深/浅</button>
+    </div>
+  </header>
+  <aside id="sidebar" class="sidebar">
+    <nav id="chapter-list"></nav>
+  </aside>
+  <main id="reader" class="reader">
+    <article id="content" class="content"></article>
+    <div class="pager">
+      <button id="prev-btn">上一章</button>
+      <button id="next-btn">下一章</button>
+    </div>
+  </main>
+  <script src="js/reader.js"></script>
+</body>
+</html>
