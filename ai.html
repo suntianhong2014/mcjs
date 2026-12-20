@@ -15,6 +15,8 @@
   --shadow:0 1px 2px rgba(31,30,27,.04),0 8px 24px rgba(31,30,27,.07);
   --glass-bg:rgba(255,255,255,.42);--glass-border:rgba(255,255,255,.55);
   --glass-shadow:inset 0 1px 0 rgba(255,255,255,.7),inset 0 -1px 0 rgba(255,255,255,.2),0 8px 24px rgba(31,30,27,.08);
+  --chat-text:#ffffff;
+  --msg-bg-solid:rgba(38,42,52,.92);
 }
 html.dark{
   color-scheme:dark;--bg:#1A1917;--soft:#2A2824;--softer:#22211E;--line:#38352F;--line2:#2D2B27;
@@ -23,6 +25,8 @@ html.dark{
   --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.4);
   --glass-bg:rgba(30,30,40,.46);--glass-border:rgba(255,255,255,.16);
   --glass-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 -1px 0 rgba(255,255,255,.04),0 8px 24px rgba(0,0,0,.45);
+  --chat-text:#ffffff;
+  --msg-bg-solid:rgba(38,42,52,.92);
 }
 html[data-theme="dark"]{color-scheme:dark}
 html[data-theme="light"]{color-scheme:light}
@@ -55,24 +59,6 @@ html.dark[data-wp="color"] #wpLayer::after,html.dark[data-wp="dark"] #wpLayer::a
   box-shadow:var(--glass-shadow);
 }
 [data-glass="on"] .composer{background:var(--glass-bg)}
-[data-glass="on"] .msg-user .bubble{
-  background:rgba(255,255,255,.5);
-  border:1px solid var(--glass-border);
-  backdrop-filter:blur(14px) saturate(1.5);
-  -webkit-backdrop-filter:blur(14px) saturate(1.5);
-  box-shadow:var(--glass-shadow);
-}
-html.dark[data-glass="on"] .msg-user .bubble{background:rgba(40,40,50,.55)}
-[data-glass="on"] .msg-ai{
-  background:rgba(255,255,255,.42);
-  border:1px solid var(--glass-border);
-  border-radius:14px;
-  padding:10px 14px;
-  backdrop-filter:blur(16px) saturate(1.5);
-  -webkit-backdrop-filter:blur(16px) saturate(1.5);
-  box-shadow:var(--glass-shadow);
-}
-html.dark[data-glass="on"] .msg-ai{background:rgba(30,30,40,.48)}
 [data-glass="on"] header{
   background:var(--glass-bg);
   border-bottom:1px solid var(--glass-border);
@@ -85,28 +71,62 @@ html.dark[data-glass="on"] .msg-ai{background:rgba(30,30,40,.48)}
 html.dark[data-glass="on"] .media-card-header,
 html.dark[data-glass="on"] .cb-h,
 html.dark[data-glass="on"] .tcard-h{background:rgba(255,255,255,.07)}
-[data-glass="on"] .cards .chip{backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 
+/* 玻璃模式下用户和 AI 消息统一为同款玻璃框，白字 */
+[data-glass="on"] .msg-user .bubble,
+[data-glass="on"] .msg-ai{
+  background:rgba(30,34,44,.58);
+  color:var(--chat-text);
+  border:1px solid rgba(255,255,255,.26);
+  border-radius:14px;
+  padding:10px 14px;
+  backdrop-filter:blur(16px) saturate(1.5);
+  -webkit-backdrop-filter:blur(16px) saturate(1.5);
+  box-shadow:0 6px 22px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.2);
+}
+[data-glass="on"] .msg-ai *{color:var(--chat-text)!important}
+[data-glass="on"] .msg-user .bubble *{color:var(--chat-text)!important}
+
+/* 关闭玻璃：恢复实色卡片框，同样白字 */
 [data-glass="off"] .glass-surface,
 [data-glass="off"] .cb,
 [data-glass="off"] .tcard,
 [data-glass="off"] .media-card,
 [data-glass="off"] .cards .chip,
 [data-glass="off"] #apiModal,
-[data-glass="off"] #menu{background:var(--bg);border:1px solid var(--line);box-shadow:var(--shadow);backdrop-filter:none;-webkit-backdrop-filter:none}
+[data-glass="off"] #menu{
+  background:var(--bg);
+  border:1px solid var(--line);
+  box-shadow:var(--shadow);
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+}
 [data-glass="off"] .composer{background:var(--bg)}
-[data-glass="off"] .msg-user .bubble{background:var(--soft);border:1px solid var(--line);backdrop-filter:none;-webkit-backdrop-filter:none}
-[data-glass="off"] .msg-ai{background:transparent;border:0;box-shadow:none;padding:0}
 [data-glass="off"] header{background:var(--bg);border-bottom:1px solid var(--line2)}
+[data-glass="off"] .msg-user .bubble,
+[data-glass="off"] .msg-ai{
+  background:var(--msg-bg-solid);
+  color:var(--chat-text);
+  border:1px solid rgba(255,255,255,.12);
+  border-radius:14px;
+  padding:10px 14px;
+  box-shadow:0 4px 14px rgba(0,0,0,.18);
+}
+[data-glass="off"] .msg-ai *{color:var(--chat-text)!important}
+[data-glass="off"] .msg-user .bubble *{color:var(--chat-text)!important}
+
 [data-glass="off"][data-wp="color"] #wpLayer,
 [data-glass="off"][data-wp="dark"] #wpLayer,
 [data-glass="off"][data-wp="custom"] #wpLayer{opacity:.35}
-[data-glass="off"][data-wp="color"] header,
-[data-glass="off"][data-wp="dark"] header,
-[data-glass="off"][data-wp="custom"] header{background:rgba(250,249,245,.88)}
-html.dark[data-glass="off"][data-wp="color"] header,
-html.dark[data-glass="off"][data-wp="dark"] header,
-html.dark[data-glass="off"][data-wp="custom"] header{background:rgba(26,25,23,.88)}
+
+/* 聊天正文始终白字，代码块仍保留自身可读性 */
+.msg-user .bubble{color:var(--chat-text)}
+.msg-ai{color:var(--chat-text)}
+.msg-ai p,.msg-ai ul,.msg-ai ol,.msg-ai li,.msg-ai blockquote,.msg-ai hr,.msg-ai a,.msg-ai strong,.msg-ai em{color:var(--chat-text)}
+.msg-ai a{text-decoration:underline}
+.msg-ai blockquote{border-left:2px solid rgba(255,255,255,.55);padding-left:12px;color:var(--chat-text);opacity:.9}
+.msg-ai code.ic{background:rgba(255,255,255,.16);color:var(--chat-text);padding:2px 6px;border-radius:5px;font:86% var(--mono)}
+.msg-ai .cb pre{color:var(--ink)}
 
 header{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line2);flex:none;z-index:100;backdrop-filter:blur(12px);transition:background .3s,color .3s;color:var(--ink)}
 #logo{width:36px;height:36px;border-radius:10px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:5px;padding:0 8px;transition:.2s}
@@ -140,14 +160,11 @@ header{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:
 .msg-wrapper.user .msg-content{margin-left:auto}
 .msg-wrapper.assistant .msg-content{margin-right:auto}
 .msg-content{max-width:85%;position:relative}
-.msg-user .bubble{background:var(--soft);border-radius:20px 20px 6px 20px;padding:12px 16px;font-size:14.5px;white-space:pre-wrap;word-break:break-word;transition:background .3s,color .3s,border-color .3s;color:var(--ink)}
-.msg-ai{font-size:14.5px;line-height:1.85;transition:background .3s,color .3s,border-color .3s;color:var(--ink)}
+.msg-user .bubble{font-size:14.5px;white-space:pre-wrap;word-break:break-word;color:var(--chat-text)}
+.msg-ai{font-size:14.5px;line-height:1.85;color:var(--chat-text)}
 .msg-ai p{margin:0 0 .75em}
 .msg-ai ul,.msg-ai ol{margin:0 0 .6em 1.5em}
-.msg-ai blockquote{border-left:2px solid var(--accent);padding-left:12px;color:var(--dim);margin:0 0 .6em}
-.msg-ai hr{border:0;border-top:1px solid var(--line);margin:1em 0}
-.msg-ai code.ic{background:var(--soft);padding:2px 6px;border-radius:5px;font:86% var(--mono);color:var(--accent)}
-.msg-ai a{color:#2563EB;text-decoration:none}
+.msg-ai hr{border:0;border-top:1px solid rgba(255,255,255,.25);margin:1em 0}
 .recall-btn{display:none;background:transparent;border:none;color:var(--faint);font-size:14px;cursor:pointer;padding:4px 6px;border-radius:4px;flex:none;align-self:flex-start;margin-top:4px}
 .recall-btn:hover{color:var(--red);background:var(--soft)}
 .msg-wrapper:hover .recall-btn{display:block}
@@ -179,7 +196,7 @@ header{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:
 .tcard-b{padding:12px 14px;font:12px/1.6 var(--mono);color:var(--dim);white-space:pre-wrap;max-height:250px;overflow-y:auto;display:none}
 .tcard.open .tcard-b{display:block}
 
-.cursor-blink{display:inline-block;width:6px;height:15px;background:var(--accent);vertical-align:-2px;margin-left:4px;animation:blink 1s step-end infinite}
+.cursor-blink{display:inline-block;width:6px;height:15px;background:#fff;vertical-align:-2px;margin-left:4px;animation:blink 1s step-end infinite}
 @keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
 
 .comp{padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg) 70%,transparent);flex:none;position:relative;z-index:2}
