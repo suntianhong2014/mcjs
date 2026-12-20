@@ -8,6 +8,8 @@
 <style>
 :root{--bg:#FAF9F5;--soft:#F0EEE6;--softer:#F6F4EE;--line:#E6E3D9;--line2:#EEEBE3;--ink:#1F1E1B;--dim:#6F6B62;--faint:#A9A59A;--accent:#CC5A36;--accent-soft:#F8ECE6;--green:#2E8B57;--red:#D35C4B;--red-soft:#FBEEEC;--sans:'PingFang SC','Noto Sans SC','Microsoft YaHei',sans-serif;--serif:Georgia,'Songti SC',serif;--mono:'SF Mono',Menlo,Consolas,monospace;--shadow:0 1px 2px rgba(31,30,27,.04),0 8px 24px rgba(31,30,27,.07);--glass-bg:rgba(255,255,255,.16);--glass-border:rgba(255,255,255,.28);--glass-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(255,255,255,.08)}
 html.dark{color-scheme:dark;--bg:#1A1917;--soft:#2A2824;--softer:#22211E;--line:#38352F;--line2:#2D2B27;--ink:#ECE9DF;--dim:#A9A59A;--faint:#7C7870;--accent:#E0795A;--accent-soft:#3A2A22;--red:#E5675A;--red-soft:#3A2220;--shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.4);--glass-bg:rgba(30,30,40,.35);--glass-border:rgba(255,255,255,.14);--glass-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 -1px 0 rgba(255,255,255,.04)}
+html[data-theme="dark"]{color-scheme:dark}
+html[data-theme="light"]{color-scheme:light}
 *{margin:0;padding:0;box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{background:var(--bg)}
@@ -138,10 +140,13 @@ select#msel option{background:var(--bg);color:var(--ink);font:14px var(--sans);p
 .welcome h1 em{font-style:normal;color:var(--accent)}
 .welcome p{margin-top:12px;color:var(--dim);font-size:14px;max-width:420px}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:24px}
-.cards .chip{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;border-radius:14px;padding:16px;background:var(--bg);border:1px solid var(--line);transition:.18s;color:var(--ink);box-shadow:var(--shadow);cursor:pointer}
-.cards .chip:active{background:var(--soft)}
-.cards .chip b{font-size:14px;font-weight:600}
+.cards .chip{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;border-radius:14px;padding:16px;background:var(--bg);border:1px solid var(--line);transition:background .2s,border-color .2s,color .2s,transform .18s;color:var(--ink);box-shadow:var(--shadow);cursor:pointer}
+.cards .chip:active{background:var(--soft);transform:scale(.98)}
+.cards .chip b{font-size:14px;font-weight:600;color:var(--ink)}
 .cards .chip span{font-size:12px;color:var(--faint)}
+html.dark .cards .chip{background:var(--softer);border-color:var(--line);color:var(--ink)}
+[data-wp="color"] .cards .chip,[data-wp="dark"] .cards .chip,[data-wp="custom"] .cards .chip{background:rgba(255,255,255,.55);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-color:rgba(255,255,255,.28)}
+html.dark[data-wp="color"] .cards .chip,html.dark[data-wp="dark"] .cards .chip,html.dark[data-wp="custom"] .cards .chip{background:rgba(30,30,40,.55);border-color:rgba(255,255,255,.14)}
 
 #toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:rgba(28,27,24,.92);color:#fff;padding:10px 20px;border-radius:14px;z-index:500;opacity:0;transition:.25s;pointer-events:none;font-size:13px}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(-10px)}
@@ -863,8 +868,19 @@ document.getElementById('logo').onclick=openDrawer;
 document.getElementById('overlay').onclick=closeDrawer;
 document.getElementById('newTop').onclick=()=>newSession();
 document.getElementById('newChat').onclick=()=>newSession();
-document.getElementById('themeBtn').onclick=()=>{ document.documentElement.classList.toggle('dark'); mem.set('agnes_theme',document.documentElement.classList.contains('dark')?'dark':'light'); };
-if(mem.get('agnes_theme')==='dark') document.documentElement.classList.add('dark');
+
+function applyTheme(mode){
+  const isDark = mode === 'dark';
+  document.documentElement.classList.toggle('dark', isDark);
+  document.documentElement.setAttribute('data-theme', mode);
+  mem.set('agnes_theme', mode);
+  const btn = document.getElementById('themeBtn');
+  if(btn) btn.textContent = isDark ? '切换浅色' : '切换深色';
+}
+document.getElementById('themeBtn').onclick=()=>{
+  const next = document.documentElement.classList.contains('dark') ? 'light' : 'dark';
+  applyTheme(next);
+};
 
 function renderSidebar(){
   const list=document.getElementById('chatList');
@@ -902,6 +918,7 @@ document.getElementById('exportPPT').onclick=()=>{
   toast('Downloading...');
 };
 
+applyTheme(mem.get('agnes_theme')||'light');
 welcome();
 applyGlassMode(mem.get('glass_mode')||'css', true);
 applyWp();
