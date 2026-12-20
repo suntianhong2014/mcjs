@@ -50,7 +50,6 @@ button{font-family:inherit;cursor:pointer;border:none;background:transparent;col
 [data-wp="color"] #wpLayer::after,[data-wp="dark"] #wpLayer::after,[data-wp="custom"] #wpLayer::after{background:rgba(0,0,0,.16)}
 html.dark[data-wp="color"] #wpLayer::after,html.dark[data-wp="dark"] #wpLayer::after,html.dark[data-wp="custom"] #wpLayer::after{background:rgba(0,0,0,.34)}
 
-/* ===== 统一 CSS 透蓝毛玻璃 ===== */
 [data-glass="on"] .glass-surface,
 [data-glass="on"] .cb,
 [data-glass="on"] .tcard,
@@ -78,9 +77,9 @@ html.dark[data-glass="on"] .media-card-header,
 html.dark[data-glass="on"] .cb-h,
 html.dark[data-glass="on"] .tcard-h{background:rgba(150,200,255,.08)}
 
-/* 玻璃模式下用户和 AI 消息统一透蓝玻璃框，白字 */
-[data-glass="on"] .msg-user .bubble,
-[data-glass="on"] .msg-ai{
+/* 默认兜底：用户和 AI 消息永远有透蓝框、白字 */
+.msg-user .bubble,
+.msg-ai{
   background:var(--bubble-blue-strong);
   color:var(--chat-text);
   border:1px solid var(--glass-border);
@@ -90,10 +89,17 @@ html.dark[data-glass="on"] .tcard-h{background:rgba(150,200,255,.08)}
   -webkit-backdrop-filter:blur(16px) saturate(1.5);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 22px rgba(20,60,130,.22);
 }
-[data-glass="on"] .msg-ai *{color:var(--chat-text)!important}
-[data-glass="on"] .msg-user .bubble *{color:var(--chat-text)!important}
+.msg-user .bubble *,
+.msg-ai *{color:var(--chat-text)!important}
 
-/* 关闭玻璃：恢复实色透蓝卡片框，同样白字 */
+[data-glass="on"] .msg-user .bubble,
+[data-glass="on"] .msg-ai{
+  background:var(--bubble-blue-strong);
+  border:1px solid var(--glass-border);
+  backdrop-filter:blur(16px) saturate(1.5);
+  -webkit-backdrop-filter:blur(16px) saturate(1.5);
+}
+
 [data-glass="off"] .glass-surface,
 [data-glass="off"] .cb,
 [data-glass="off"] .tcard,
@@ -116,22 +122,21 @@ html.dark[data-glass="on"] .tcard-h{background:rgba(150,200,255,.08)}
   border:1px solid rgba(190,225,255,.45);
   border-radius:14px;
   padding:10px 14px;
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
   box-shadow:0 4px 14px rgba(20,60,130,.18);
 }
-[data-glass="off"] .msg-ai *{color:var(--chat-text)!important}
-[data-glass="off"] .msg-user .bubble *{color:var(--chat-text)!important}
 
 [data-glass="off"][data-wp="color"] #wpLayer,
 [data-glass="off"][data-wp="dark"] #wpLayer,
 [data-glass="off"][data-wp="custom"] #wpLayer{opacity:.35}
 
-/* 聊天正文始终白字 */
-.msg-user .bubble{color:var(--chat-text)}
-.msg-ai{color:var(--chat-text)}
-.msg-ai p,.msg-ai ul,.msg-ai ol,.msg-ai li,.msg-ai blockquote,.msg-ai hr,.msg-ai a,.msg-ai strong,.msg-ai em{color:var(--chat-text)}
-.msg-ai a{text-decoration:underline}
+.msg-ai p{margin:0 0 .75em}
+.msg-ai ul,.msg-ai ol{margin:0 0 .6em 1.5em}
 .msg-ai blockquote{border-left:2px solid rgba(220,240,255,.65);padding-left:12px;color:var(--chat-text);opacity:.9}
+.msg-ai hr{border:0;border-top:1px solid rgba(255,255,255,.25);margin:1em 0}
 .msg-ai code.ic{background:rgba(255,255,255,.2);color:var(--chat-text);padding:2px 6px;border-radius:5px;font:86% var(--mono)}
+.msg-ai a{color:#eaf4ff;text-decoration:underline}
 .msg-ai .cb pre{color:var(--ink)}
 
 header{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line2);flex:none;z-index:100;backdrop-filter:blur(12px);transition:background .3s,color .3s;color:var(--ink)}
@@ -166,11 +171,8 @@ header{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:
 .msg-wrapper.user .msg-content{margin-left:auto}
 .msg-wrapper.assistant .msg-content{margin-right:auto}
 .msg-content{max-width:85%;position:relative}
-.msg-user .bubble{font-size:14.5px;white-space:pre-wrap;word-break:break-word;color:var(--chat-text)}
-.msg-ai{font-size:14.5px;line-height:1.85;color:var(--chat-text)}
-.msg-ai p{margin:0 0 .75em}
-.msg-ai ul,.msg-ai ol{margin:0 0 .6em 1.5em}
-.msg-ai hr{border:0;border-top:1px solid rgba(255,255,255,.25);margin:1em 0}
+.msg-user .bubble{font-size:14.5px;white-space:pre-wrap;word-break:break-word}
+.msg-ai{font-size:14.5px;line-height:1.85}
 .recall-btn{display:none;background:transparent;border:none;color:var(--faint);font-size:14px;cursor:pointer;padding:4px 6px;border-radius:4px;flex:none;align-self:flex-start;margin-top:4px}
 .recall-btn:hover{color:var(--red);background:var(--soft)}
 .msg-wrapper:hover .recall-btn{display:block}
