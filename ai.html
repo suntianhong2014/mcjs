@@ -336,6 +336,16 @@ const glassModeSelect = document.getElementById('glassModeSelect');
 const wpLayer = document.getElementById('wpLayer');
 const wpFile = document.getElementById('wpFile');
 
+function getUserDisplay(m) {
+  if (m.display) return m.display;
+  if (typeof m.content === 'string') return m.content;
+  if (Array.isArray(m.content)) {
+    const t = m.content.find(c => c.type === 'text');
+    return t ? t.text : '已发送图片';
+  }
+  return '已发送图片';
+}
+
 function applyGlassMode(mode, silent) {
   document.documentElement.setAttribute('data-glass', mode);
   mem.set('glass_mode', mode);
@@ -451,7 +461,7 @@ function saveSessions(){
         s.msgs = s.msgs.map(m => {
           if(m.role === 'user' && Array.isArray(m.content)){
             const txt = m.content.map(c => c.type === 'text' ? c.text : '[图片]').join('\n');
-            return { role: 'user', content: txt };
+            return { role: 'user', content: txt, display: getUserDisplay(m) };
           }
           return m;
         });
@@ -472,7 +482,7 @@ function openSession(id){
     let html='';
     for(let i=0;i<msgs.length;i++){
       let m=msgs[i];
-      if(m.role==='user') html+=renderUserMsgHtml(typeof m.content === 'string' ? m.content : '已发送图片', i);
+      if(m.role==='user') html+=renderUserMsgHtml(getUserDisplay(m), i);
       else if(m.role==='assistant'&&m.content) html+=renderAIMsgHtml(m.content,i);
     }
     feed.innerHTML=html; scrollBottom();
@@ -529,7 +539,7 @@ function recallMsg(idx){
   let html='';
   for(let i=0;i<msgs.length;i++){
     let m=msgs[i];
-    if(m.role==='user') html+=renderUserMsgHtml(typeof m.content === 'string' ? m.content : '已发送图片', i);
+    if(m.role==='user') html+=renderUserMsgHtml(getUserDisplay(m), i);
     else if(m.role==='assistant'&&m.content) html+=renderAIMsgHtml(m.content,i);
   }
   feed.innerHTML=html||'';
@@ -735,7 +745,7 @@ async function sendMsg(isRetry=false){
     if(fileContext&&!hasImage&&!text) displayToUser=`上传了文件: ${pendingFiles.map(f=>f.name).join(', ')}`;
     addUser(displayToUser);
 
-    msgs.push({role:'user',content:userContent});
+    msgs.push({role:'user',content:userContent,display:displayToUser});
     pendingFiles=[]; renderThumbs(); saveSessions();
   }
 
@@ -908,7 +918,7 @@ document.getElementById('exportPPT').onclick=()=>{
     if(m.role==='tool') return;
     let s=pres.addSlide(); let role=m.role==='user'?'USER':'AGENT';
     s.addText(role,{x:0.5,y:0.5,w:9,fontSize:16,color:'888888',fontFace:'Arial'});
-    let content=typeof m.content === 'string' ? m.content : '[图片]';
+    let content=typeof m.content === 'string' ? m.content : getUserDisplay(m);
     s.addText(content.slice(0,1000),{x:0.5,y:1.2,w:9,h:4,fontSize:14});
   });
   pres.writeFile({fileName:'output.pptx'});
