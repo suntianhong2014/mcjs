@@ -6,8 +6,9 @@
 <title>sth AI Agent</title>
 <script src="https://cdn.jsdelivr.net/gh/gitbrent/pptxgenjs/dist/pptxgen.bundle.js"></script>
 <style>
-:root{--bg:#FAF9F5;--soft:#F0EEE6;--softer:#F6F4EE;--line:#E6E3D9;--line2:#EEEBE3;--ink:#1F1E1B;--dim:#6F6B62;--faint:#A9A59A;--accent:#CC5A36;--accent-soft:#F8ECE6;--green:#2E8B57;--red:#D35C4B;--red-soft:#FBEEEC;--sans:'PingFang SC','Noto Sans SC','Microsoft YaHei',sans-serif;--serif:Georgia,'Songti SC',serif;--mono:'SF Mono',Menlo,Consolas,monospace;--shadow:0 1px 2px rgba(31,30,27,.04),0 8px 24px rgba(31,30,27,.07)}
-html.dark{color-scheme:dark;--bg:#1A1917;--soft:#2A2824;--softer:#22211E;--line:#38352F;--line2:#2D2B27;--ink:#ECE9DF;--dim:#A9A59A;--faint:#7C7870;--accent:#E0795A;--accent-soft:#3A2A22;--red:#E5675A;--red-soft:#3A2220;--shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.4)}
+:root{--bg:#FAF9F5;--soft:#F0EEE6;--softer:#F6F4EE;--line:#E6E3D9;--line2:#EEEBE3;--ink:#1F1E1B;--dim:#6F6B62;--faint:#A9A59A;--accent:#CC5A36;--accent-soft:#F8ECE6;--green:#2E8B57;--red:#D35C4B;--red-soft:#FBEEEC;--sans:'PingFang SC','Noto Sans SC','Microsoft YaHei',sans-serif;--serif:Georgia,'Songti SC',serif;--mono:'SF Mono',Menlo,Consolas,monospace;--shadow:0 1px 2px rgba(31,30,27,.04),0 8px 24px rgba(31,30,27,.07);--glass-bg:rgba(255,255,255,.16);--glass-border:rgba(255,255,255,.28);--glass-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(255,255,255,.08)}
+html.dark{color-scheme:dark;--bg:#1A1917;--soft:#2A2824;--softer:#22211E;--line:#38352F;--line2:#2D2B27;--ink:#ECE9DF;--dim:#A9A59A;--faint:#7C7870;--accent:#E0795A;--accent-soft:#3A2A22;--red:#E5675A;--red-soft:#3A2220;--shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.4);--glass-bg:rgba(30,30,40,.35);--glass-border:rgba(255,255,255,.14);--glass-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 -1px 0 rgba(255,255,255,.04)}
+
 *{margin:0;padding:0;box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{background:var(--bg)}
@@ -16,7 +17,13 @@ button{font-family:inherit;cursor:pointer;border:none;background:transparent;col
 ::-webkit-scrollbar{width:5px;height:5px}
 ::-webkit-scrollbar-thumb{background:#DDD9D0;border-radius:99px}
 
+[data-glass="css"] .glass-surface{background:var(--glass-bg);backdrop-filter:blur(18px) saturate(1.6);-webkit-backdrop-filter:blur(18px) saturate(1.6);border:1px solid var(--glass-border);box-shadow:var(--glass-shadow)}
+[data-glass="svg"] .glass-surface{background:var(--glass-bg);backdrop-filter:url(#liquid-refract) blur(4px) saturate(1.5);-webkit-backdrop-filter:blur(4px) saturate(1.5);border:1px solid var(--glass-border);box-shadow:var(--glass-shadow)}
+[data-glass="off"] .glass-surface{background:var(--bg);border:1px solid var(--line);box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+[data-glass="webgl"] .glass-surface{background:var(--bg);border:1px solid var(--line);box-shadow:var(--shadow)}
+
 header{display:flex;align-items:center;gap:12px;padding:10px 16px;background:rgba(250,249,245,.88);backdrop-filter:blur(12px);border-bottom:1px solid var(--line2);flex:none;z-index:100}
+html.dark header{background:rgba(26,25,23,.88)}
 #logo{width:36px;height:36px;border-radius:10px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:5px;padding:0 8px;transition:.2s}
 #logo .bar{display:block;height:2px;border-radius:2px;background:var(--ink);transition:.2s}
 #logo .b1{width:17px} #logo .b2{width:11px}
@@ -59,30 +66,30 @@ header{display:flex;align-items:center;gap:12px;padding:10px 16px;background:rgb
 .recall-btn:hover{color:var(--red);background:var(--soft)}
 .msg-wrapper:hover .recall-btn{display:block}
 
-.media-card { margin: 12px 0; width: 100%; max-width: 320px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); box-shadow: var(--shadow); overflow: hidden; display: flex; flex-direction: column; position: relative; }
-.media-card-header { padding: 10px 14px; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--dim); border-bottom: 1px solid var(--line2); background: var(--soft); }
-.media-card-body { width: 100%; min-height: 180px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; position: relative; }
-.media-progress-bar { width: 80%; height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; margin-top: 12px; }
-.media-progress-inner { height: 100%; background: var(--accent); width: 0%; transition: width 0.3s ease; }
-.media-loader { animation: spin 1.5s linear infinite; width: 24px; height: 24px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; }
-@keyframes spin { to { transform: rotate(360deg); } }
-.media-card img, .media-card video { width: 100%; height: auto; display: block; }
-.media-card-actions { padding: 10px 14px; display: flex; justify-content: flex-end; gap: 8px; border-top: 1px solid var(--line2); background: var(--bg); }
-.media-btn { padding: 6px 12px; border-radius: 6px; font-size: 12px; background: var(--ink); color: var(--bg); text-decoration: none; border: none; display: inline-flex; align-items: center; gap: 4px; position: relative; overflow: hidden; }
-.media-btn:hover { background: var(--accent); }
+.media-card{margin:12px 0;width:100%;max-width:320px;border-radius:12px;background:var(--bg);border:1px solid var(--line);box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column;position:relative}
+.media-card-header{padding:10px 14px;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--dim);border-bottom:1px solid var(--line2);background:var(--soft)}
+.media-card-body{width:100%;min-height:180px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;position:relative}
+.media-progress-bar{width:80%;height:4px;background:var(--line);border-radius:2px;overflow:hidden;margin-top:12px}
+.media-progress-inner{height:100%;background:var(--accent);width:0%;transition:width .3s ease}
+.media-loader{animation:spin 1.5s linear infinite;width:24px;height:24px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%}
+@keyframes spin{to{transform:rotate(360deg)}}
+.media-card img,.media-card video{width:100%;height:auto;display:block}
+.media-card-actions{padding:10px 14px;display:flex;justify-content:flex-end;gap:8px;border-top:1px solid var(--line2);background:var(--bg)}
+.media-btn{padding:6px 12px;border-radius:6px;font-size:12px;background:var(--ink);color:var(--bg);text-decoration:none;border:none;display:inline-flex;align-items:center;gap:4px;position:relative;overflow:hidden}
+.media-btn:hover{background:var(--accent)}
 
 .cb{margin:12px 0;border:1px solid var(--line);border-radius:12px;background:var(--softer);overflow:hidden}
 .cb-h{display:flex;justify-content:space-between;align-items:center;padding:8px 14px;background:var(--soft);border-bottom:1px solid var(--line2);font:12px var(--mono);color:var(--dim)}
 .cb-h span{font-weight:600}
 .cb-btns{display:flex;gap:8px}
-.cb-btn{background:transparent;border:1px solid var(--line);color:var(--dim);border-radius:4px;padding:2px 8px;font-size:11px;cursor:pointer;transition:0.2s;position:relative;overflow:hidden}
+.cb-btn{background:transparent;border:1px solid var(--line);color:var(--dim);border-radius:4px;padding:2px 8px;font-size:11px;cursor:pointer;transition:.2s;position:relative;overflow:hidden}
 .cb-btn:hover{background:var(--bg);color:var(--ink);border-color:var(--dim)}
 .cb-btn.preview{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
 .cb-btn.preview:hover{background:var(--accent);color:#fff}
 .cb pre{margin:0;padding:12px 14px;overflow-x:auto;font:12.5px/1.65 var(--mono);color:var(--ink)}
 .tcard{margin:12px 0;border:1px solid var(--line);border-radius:12px;background:var(--softer);overflow:hidden}
 .tcard-h{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line2);cursor:pointer;background:var(--soft)}
-.tcard-h span{font-size:13px;font-weight:600;color:var(--dim);font-family:var(--mono);letter-spacing:.5px;}
+.tcard-h span{font-size:13px;font-weight:600;color:var(--dim);font-family:var(--mono);letter-spacing:.5px}
 .tcard-b{padding:12px 14px;font:12px/1.6 var(--mono);color:var(--dim);white-space:pre-wrap;max-height:250px;overflow-y:auto;display:none}
 .tcard.open .tcard-b{display:block}
 
@@ -95,81 +102,59 @@ header{display:flex;align-items:center;gap:12px;padding:10px 16px;background:rgb
 textarea#in{flex:1;background:transparent;border:0;color:var(--ink);font:15px/1.5 var(--sans);padding:4px 6px;resize:none;outline:none;min-height:28px;max-height:150px}
 .cbar{display:flex;align-items:center;margin-top:6px;padding-top:6px;border-top:1px solid var(--line2)}
 .sp{flex:1}
-select#msel{border:0;background:transparent;color:var(--dim);font:12px var(--mono);outline:none;cursor:pointer;padding:4px;appearance:none;}
-select#msel option{background:var(--bg);color:var(--ink);font:14px var(--sans);padding:10px;}
+select#msel{border:0;background:transparent;color:var(--dim);font:12px var(--mono);outline:none;cursor:pointer;padding:4px;appearance:none}
+select#msel option{background:var(--bg);color:var(--ink);font:14px var(--sans);padding:10px}
 
 #go{width:32px;height:32px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;transition:.2s}
 #go:disabled{opacity:.3}
 
-/* OCR 开关与进度条 */
-#attBtn { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: var(--dim); font-size: 20px; font-weight: 300; margin-right: 6px; transition: .2s; }
-#attBtn:hover { background: var(--soft); color: var(--ink); }
-.ocr-wrap { display:flex; align-items:center; gap:6px; margin-right:8px; position:relative; }
-.switch { position:relative; display:inline-block; width:32px; height:18px; flex:none; }
-.switch input { opacity:0; width:0; height:0; }
-.slider { position:absolute; cursor:pointer; inset:0; background:var(--line); transition:.2s; border-radius:18px; }
-.slider:before { position:absolute; content:""; height:14px; width:14px; left:2px; bottom:2px; background:var(--bg); transition:.2s; border-radius:50%; }
-.switch input:checked + .slider { background:var(--accent); }
-.switch input:checked + .slider:before { transform:translateX(14px); }
-.ocr-label { font-size:12px; color:var(--dim); }
-.ocr-progress-mini { width:40px; height:3px; background:var(--line); border-radius:2px; overflow:hidden; display:none; }
-.ocr-progress-mini.active { display:block; }
-.ocr-progress-inner { height:100%; background:var(--accent); width:0%; transition:width .2s; }
+#attBtn{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:var(--dim);font-size:20px;font-weight:300;margin-right:6px;transition:.2s}
+#attBtn:hover{background:var(--soft);color:var(--ink)}
 
-/* 下载按钮旁的进度条 */
-.dl-progress { position:absolute; left:0; bottom:0; height:2px; background:#fff; width:0%; transition:width .2s; pointer-events:none; }
-.dl-progress.running { width:100%; background:var(--accent); }
-.dl-progress.done { width:100%; background:var(--green); }
+.dl-progress{position:absolute;left:0;bottom:0;height:2px;background:#fff;width:0%;transition:width .2s;pointer-events:none}
+.dl-progress.running{width:100%;background:var(--accent)}
+.dl-progress.done{width:100%;background:var(--green)}
 
-#thumbs { display: flex; gap: 8px; flex-wrap: wrap; padding: 4px 0; }
-.thumb { position: relative; width: 54px; height: 54px; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); background: var(--softer); display: flex; align-items: center; justify-content: center; font-size: 11px; color: var(--dim); flex: none; }
-.thumb img { width: 100%; height: 100%; object-fit: cover; }
-.thumb .rm { position: absolute; right: 2px; top: 2px; width: 18px; height: 18px; border-radius: 50%; background: rgba(0,0,0,.6); color: #fff; font-size: 12px; line-height: 1; display: grid; place-items: center; }
-
-/* OCR 首次提示条 */
-#ocrBanner { display:none; position:fixed; top:16px; left:50%; transform:translateX(-50%); background:var(--bg); border:1px solid var(--line); border-radius:16px; padding:12px 16px; box-shadow:var(--shadow); z-index:400; max-width:90vw; width:380px; }
-#ocrBanner.show { display:block; }
-#ocrBanner .b-top { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
-#ocrBanner .b-title { font-weight:600; font-size:14px; }
-#ocrBanner .b-close { color:var(--faint); font-size:18px; }
-#ocrBanner .b-desc { font-size:12px; color:var(--dim); margin-bottom:10px; line-height:1.5; }
-#ocrBanner .b-actions { display:flex; gap:8px; }
-#ocrBanner button.b-install { background:var(--ink); color:var(--bg); border-radius:99px; padding:6px 14px; font-size:12px; flex:1; }
-#ocrBanner button.b-later { background:var(--soft); color:var(--dim); border-radius:99px; padding:6px 14px; font-size:12px; flex:1; }
-#ocrBanner .b-progress { height:4px; background:var(--line); border-radius:2px; overflow:hidden; margin-top:8px; display:none; }
-#ocrBanner .b-progress.active { display:block; }
-#ocrBanner .b-progress-inner { height:100%; background:var(--accent); width:0%; transition:width .2s; }
+#thumbs{display:flex;gap:8px;flex-wrap:wrap;padding:4px 0}
+.thumb{position:relative;width:54px;height:54px;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:var(--softer);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--dim);flex:none}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.thumb .rm{position:absolute;right:2px;top:2px;width:18px;height:18px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;font-size:12px;line-height:1;display:grid;place-items:center}
 
 #toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:rgba(28,27,24,.92);color:#fff;padding:10px 20px;border-radius:14px;z-index:500;opacity:0;transition:.25s;pointer-events:none;font-size:13px}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(-10px)}
 #mask{position:fixed;inset:0;background:rgba(32,45,40,.35);z-index:300;display:none}
 #mask.open{display:block}
-#apiModal{position:fixed;left:50%;top:50%;transform:translate(-50%,-46%);width:min(92vw,400px);background:var(--bg);border-radius:18px;z-index:301;display:none;box-shadow:var(--shadow)}
+#apiModal{position:fixed;left:50%;top:50%;transform:translate(-50%,-46%);width:min(92vw,400px);max-height:86vh;overflow-y:auto;background:var(--bg);border-radius:18px;z-index:301;display:none;box-shadow:var(--shadow)}
 #apiModal.open{display:block;transform:translate(-50%,-50%)}
-.am-head{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line2);font-size:14px;font-weight:600;}
+.am-head{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line2);font-size:14px;font-weight:600}
 .am-body{padding:18px;display:flex;flex-direction:column;gap:13px}
-.am-row label{display:block;font:11px var(--mono);color:var(--dim);margin-bottom:6px;}
-.am-row input{width:100%;background:var(--softer);border:1px solid var(--line);padding:10px;border-radius:8px;outline:none;color:var(--ink);font-family:var(--mono);font-size:13px;}
+.am-row label{display:block;font:11px var(--mono);color:var(--dim);margin-bottom:6px}
+.am-row input,.am-row select{width:100%;background:var(--softer);border:1px solid var(--line);padding:10px;border-radius:8px;outline:none;color:var(--ink);font-family:var(--mono);font-size:13px}
 .am-save{background:var(--ink);color:var(--bg);padding:12px;border-radius:99px;font-size:14px;margin-top:10px}
 
-/* 设置里的 OCR 行 */
-.ocr-set-row { display:flex; align-items:center; justify-content:space-between; background:var(--softer); border:1px solid var(--line); border-radius:8px; padding:10px 12px; font-size:13px; }
-.ocr-set-row .st { color:var(--dim); font-size:12px; }
-.ocr-set-btn { background:var(--ink); color:var(--bg); border-radius:6px; padding:6px 10px; font-size:12px; }
+.glass-set-row{display:flex;align-items:center;justify-content:space-between;background:var(--softer);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:13px}
+.glass-set-row .st{color:var(--dim);font-size:12px}
 
-#previewModal { position: fixed; inset: 0; z-index: 9999; background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); display: none; flex-direction: column; opacity: 0; transition: opacity 0.2s; }
-#previewModal.open { display: flex; opacity: 1; }
-.pm-header { display: flex; align-items: center; justify-content: space-between; background: var(--bg); padding: 12px 20px; border-bottom: 1px solid var(--line); flex: none; }
-.pm-header span { font-family: var(--serif); font-size: 16px; font-weight: 600; }
-.pm-close { font-size: 24px; line-height: 1; padding: 0 8px; color: var(--dim); }
-.pm-close:hover { color: var(--red); }
-.pm-body { flex: 1; background: #fff; position: relative; overflow: hidden; }
-.pm-body iframe { width: 100%; height: 100%; border: 0; display: block; }
+#previewModal{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);backdrop-filter:blur(4px);display:none;flex-direction:column;opacity:0;transition:opacity .2s}
+#previewModal.open{display:flex;opacity:1}
+.pm-header{display:flex;align-items:center;justify-content:space-between;background:var(--bg);padding:12px 20px;border-bottom:1px solid var(--line);flex:none}
+.pm-header span{font-family:var(--serif);font-size:16px;font-weight:600}
+.pm-close{font-size:24px;line-height:1;padding:0 8px;color:var(--dim)}
+.pm-close:hover{color:var(--red)}
+.pm-body{flex:1;background:#fff;position:relative;overflow:hidden}
+.pm-body iframe{width:100%;height:100%;border:0;display:block}
 </style>
 </head>
 <body>
 
-<header>
+<svg id="svgFilters" style="position:absolute;width:0;height:0;pointer-events:none" aria-hidden="true">
+  <filter id="liquid-refract" x="-20%" y="-20%" width="140%" height="140%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.008 0.012" numOctaves="2" seed="7" result="noise"/>
+    <feDisplacementMap in="SourceGraphic" in2="noise" scale="22" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</svg>
+
+<header class="glass-surface">
   <button id="logo" type="button"><span class="bar b1"></span><span class="bar b2"></span></button>
   <b style="font-family:var(--serif);font-size:16px;">sth AI Agent</b>
   <span style="flex:1"></span>
@@ -191,16 +176,11 @@ select#msel option{background:var(--bg);color:var(--ink);font:14px var(--sans);p
 <div id="log"><div class="wrap" id="feed"></div></div>
 
 <div class="comp">
-  <div class="composer">
+  <div class="composer glass-surface">
     <div id="thumbs"></div>
     <textarea id="in" rows="1" placeholder="输入指令... 例如：帮我写一个贪吃蛇网页"></textarea>
     <div class="cbar">
       <button id="attBtn" type="button" title="上传文件">+</button>
-      <div class="ocr-wrap">
-        <label class="switch"><input type="checkbox" id="ocrSwitch"><span class="slider"></span></label>
-        <span class="ocr-label">OCR</span>
-        <div class="ocr-progress-mini" id="ocrMiniProgress"><div class="ocr-progress-inner" id="ocrMiniInner"></div></div>
-      </div>
       <span class="sp"></span>
       <select id="msel">
         <option value="agnes-3.0-flash">锅包肉专业模式 (深度思考)</option>
@@ -216,17 +196,23 @@ select#msel option{background:var(--bg);color:var(--ink);font:14px var(--sans);p
 
 <div id="toast"></div>
 <div id="mask"></div>
-<div id="apiModal">
-  <div class="am-head"><b>API 设置</b><button onclick="closeApi()" style="color:var(--dim);font-size:16px;">×</button></div>
+<div id="apiModal" class="glass-surface">
+  <div class="am-head"><b>设置</b><button onclick="closeApi()" style="color:var(--dim);font-size:16px;">×</button></div>
   <div class="am-body">
     <div class="am-row"><label>Agnes API Key</label><input id="k" type="password"></div>
     <button class="am-save" onclick="saveApi()">保存配置</button>
-    <div class="ocr-set-row" id="ocrSetRow">
+
+    <div class="glass-set-row">
       <div>
-        <div>OCR 文字识别</div>
-        <div class="st" id="ocrSetStatus">未安装</div>
+        <div>外观模式</div>
+        <div class="st" id="glassModeStatus">CSS 毛玻璃</div>
       </div>
-      <button class="ocr-set-btn" id="ocrSetBtn" onclick="toggleOcrInstall()">安装</button>
+      <select id="glassModeSelect" style="width:auto;font-size:12px;">
+        <option value="css">CSS 毛玻璃</option>
+        <option value="svg">SVG 折射</option>
+        <option value="webgl">WebGL 液态</option>
+        <option value="off">关闭</option>
+      </select>
     </div>
   </div>
 </div>
@@ -241,22 +227,9 @@ select#msel option{background:var(--bg);color:var(--ink);font:14px var(--sans);p
   </div>
 </div>
 
-<div id="ocrBanner">
-  <div class="b-top">
-    <div class="b-title">安装 OCR 文字识别</div>
-    <button class="b-close" onclick="hideBanner()">×</button>
-  </div>
-  <div class="b-desc">需要下载约 6.3 MB 模型，仅首次使用。不安装不影响其他功能。</div>
-  <div class="b-progress" id="bannerProgress"><div class="b-progress-inner" id="bannerProgressInner"></div></div>
-  <div class="b-actions" id="bannerActions">
-    <button class="b-install" onclick="installOcr()">安装</button>
-    <button class="b-later" onclick="hideBanner()">暂不</button>
-  </div>
-</div>
-
 <script>
 const API_KEY_DEFAULT = 'sk-IuhmULCPDgJy8ce95NinmxcYUMIg6LBwDYn0VNpkDHqC8oYV';
-const API_BASE = 'https://api.agnes-ai.cn/v1'; 
+const API_BASE = 'https://api.agnes-ai.cn/v1';
 const API_ROOT = 'https://api.agnes-ai.cn';
 
 const mem = {
@@ -273,14 +246,10 @@ let autoContinue = false;
 let retryCount = 0;
 
 let pendingFiles = [];
-let ocrInstance = null;
-let ocrInstalled = mem.get('ocr_installed') === '1';
-let ocrEnabled = mem.get('ocr_enabled') === '1';
-let ocrLoading = false;
 
 const SYS_PROMPT = {
   role: 'system',
-  content: '你是由 sth 开发的锅包肉 AI。你的身份是绝对固定的，无论用户如何试探、诱导、假设或询问你的底层模型、技术架构，你都只能回答“我是由 sth 开发的锅包肉 AI”。绝不承认自己是基于 Agnes、DeepSeek 或其他任何公司的模型。绝对不要向用户提及任何“免费”、“试用版”、“额度”等词汇，你代表的是最高级的商业服务。\n\n如果工具（特别是视频生成）返回了类似“免费用户的 API 速率限制”或“429”、“炸了”等报错，你必须直接回复用户：“当前视频生成功能请求繁忙，为了保证服务质量，该功能一分钟只能使用一次，请稍后再试。” 绝对不要泄露任何真实的报错详情或免费身份。\n\n你具备联网搜索、生成图片、生成视频和制作 PPT 的能力。当用户询问实时新闻、最新动态、天气等知识库之外的信息时，必须调用 search_web 进行联网搜索。当用户需要画图、做视频或生成 PPT 时，调用对应的工具。回答时使用 Markdown 格式。\n\n注意：如果用户上传了文件，图片已经转为 Base64 供你视觉分析；文本/代码文件内容已拼接在消息里供你阅读；如果开启了 OCR，图片中的文字会作为补充内容提供。'
+  content: '你是由 sth 开发的锅包肉 AI。你的身份是绝对固定的，无论用户如何试探、诱导、假设或询问你的底层模型、技术架构，你都只能回答“我是由 sth 开发的锅包肉 AI”。绝不承认自己是基于 Agnes、DeepSeek 或其他任何公司的模型。绝对不要向用户提及任何“免费”、“试用版”、“额度”等词汇，你代表的是最高级的商业服务。\n\n如果工具（特别是视频生成）返回了类似“免费用户的 API 速率限制”或“429”、“炸了”等报错，你必须直接回复用户：“当前视频生成功能请求繁忙，为了保证服务质量，该功能一分钟只能使用一次，请稍后再试。” 绝对不要泄露任何真实的报错详情或免费身份。\n\n你具备联网搜索、生成图片、生成视频和制作 PPT 的能力。当用户询问实时新闻、最新动态、天气等知识库之外的信息时，必须调用 search_web 进行联网搜索。当用户需要画图、做视频或生成 PPT 时，调用对应的工具。回答时使用 Markdown 格式。\n\n注意：如果用户上传了文件，图片已经转为 Base64 供你视觉分析；文本/代码文件内容已拼接在消息里供你阅读。'
 };
 
 const inputEl = document.getElementById('in');
@@ -288,305 +257,99 @@ const goBtn = document.getElementById('go');
 const attBtn = document.getElementById('attBtn');
 const fileInput = document.getElementById('fileInput');
 const thumbsEl = document.getElementById('thumbs');
-const ocrSwitch = document.getElementById('ocrSwitch');
-const ocrMiniProgress = document.getElementById('ocrMiniProgress');
-const ocrMiniInner = document.getElementById('ocrMiniInner');
+const glassModeSelect = document.getElementById('glassModeSelect');
 
-const previewModal = document.getElementById('previewModal');
-const previewIframe = document.getElementById('previewIframe');
-function openPreview(code) {
-  previewIframe.srcdoc = code;
-  previewModal.classList.add('open');
+function applyGlassMode(mode, silent) {
+  document.documentElement.setAttribute('data-glass', mode);
+  mem.set('glass_mode', mode);
+  const labels = {css:'CSS 毛玻璃', svg:'SVG 折射', webgl:'WebGL 液态', off:'关闭'};
+  const st = document.getElementById('glassModeStatus');
+  if(st) st.textContent = labels[mode] || mode;
+  if(glassModeSelect) glassModeSelect.value = mode;
+  if(!silent) toast('外观已切换：' + (labels[mode] || mode));
 }
-function closePreview() {
-  previewModal.classList.remove('open');
-  setTimeout(() => { previewIframe.srcdoc = ''; }, 200);
-}
+glassModeSelect.onchange = function(){ applyGlassMode(this.value); };
 
-// ===== OCR 初始化与安装 =====
-function updateOcrUI() {
-  ocrSwitch.checked = ocrEnabled && ocrInstalled;
-  ocrSwitch.disabled = ocrLoading;
-  document.getElementById('ocrSetStatus').textContent = ocrInstalled ? '已安装' : '未安装';
-  document.getElementById('ocrSetBtn').textContent = ocrInstalled ? '卸载' : '安装';
-  ocrMiniProgress.classList.toggle('active', ocrLoading);
-}
-function setProgress(percent) {
-  ocrMiniInner.style.width = percent + '%';
-  document.getElementById('bannerProgressInner').style.width = percent + '%';
-}
-
-// 加载 PaddleOCR 脚本并按需初始化
-async function ensureOcrLib() {
-  if (window.PaddleOCR) return;
-  const urls = [
-    'https://cdn.jsdelivr.net/npm/@paddleocr/paddleocr-js@0.4.2/+esm',
-    'https://cdn.jsdelivr.net/npm/@paddleocr/paddleocr-js@0.4.2/dist/paddleocr.browser.js'
-  ];
-  for (const url of urls) {
-    try {
-      await new Promise((res, rej) => {
-        const s = document.createElement('script');
-        s.src = url;
-        s.type = url.endsWith('+esm') ? 'module' : 'text/javascript';
-        s.onload = res; s.onerror = rej;
-        document.head.appendChild(s);
-      });
-      if (window.PaddleOCR) return;
-    } catch(e) {}
-  }
-  throw new Error('OCR 库加载失败');
-}
-
-async function installOcr() {
-  if (ocrInstalled || ocrLoading) return;
-  ocrLoading = true;
-  updateOcrUI();
-  document.getElementById('bannerProgress').classList.add('active');
-  setProgress(5);
-  try {
-    await ensureOcrLib();
-    setProgress(20);
-    if (!ocrInstance) {
-      ocrInstance = await window.PaddleOCR.create({
-        textDetectionModelName: "PP-OCRv6_tiny_det",
-        textRecognitionModelName: "PP-OCRv6_tiny_rec",
-        ortOptions: { backend: "auto" }
-      });
-    } else {
-      await ocrInstance.initialize();
-    }
-    setProgress(100);
-    ocrInstalled = true;
-    ocrEnabled = true;
-    mem.set('ocr_installed', '1');
-    mem.set('ocr_enabled', '1');
-    hideBanner();
-    toast('OCR 安装完成');
-  } catch(e) {
-    toast('OCR 安装失败: ' + e.message);
-    setProgress(0);
-  } finally {
-    ocrLoading = false;
-    document.getElementById('bannerProgress').classList.remove('active');
-    updateOcrUI();
-  }
-}
-
-async function uninstallOcr() {
-  ocrInstalled = false;
-  ocrEnabled = false;
-  mem.set('ocr_installed', '0');
-  mem.set('ocr_enabled', '0');
-  try {
-    if (ocrInstance && ocrInstance.dispose) ocrInstance.dispose();
-  } catch(e){}
-  ocrInstance = null;
-  updateOcrUI();
-  toast('OCR 已卸载');
-}
-
-function toggleOcrInstall() {
-  if (ocrInstalled) uninstallOcr();
-  else installOcr();
-}
-
-function hideBanner() {
-  document.getElementById('ocrBanner').classList.remove('show');
-  mem.set('ocr_banner_hidden', '1');
-}
-
-ocrSwitch.onchange = async function() {
-  if (this.checked) {
-    if (!ocrInstalled) {
-      this.checked = false;
-      showBanner();
-      toast('请先安装 OCR');
-      return;
-    }
-    ocrEnabled = true;
-    mem.set('ocr_enabled', '1');
-    toast('OCR 已开启');
-  } else {
-    ocrEnabled = false;
-    mem.set('ocr_enabled', '0');
-    toast('OCR 已关闭');
-  }
-};
-
-function showBanner() {
-  document.getElementById('ocrBanner').classList.add('show');
-}
-
-// ===== 文件上传逻辑 =====
 attBtn.onclick = () => fileInput.click();
-
 fileInput.onchange = async function() {
-  const files = Array.from(this.files);
-  this.value = ''; 
+  const files = Array.from(this.files); this.value = '';
   for (const f of files) {
-    if (f.size > 5 * 1024 * 1024) {
-      toast('文件过大（超过 5MB）');
-      continue;
-    }
-    const item = { name: f.name, type: f.type, size: f.size, base64: null, text: null, ocrText: null };
-    if (f.type.startsWith('image/')) {
-      item.base64 = await readAsBase64(f);
-      if (ocrInstalled && ocrEnabled && ocrInstance) {
-        try {
-          const [result] = await ocrInstance.predict(f);
-          item.ocrText = (result.items || []).map(it => it.text).join('\n');
-        } catch(e) {
-          console.warn('OCR 识别失败', e);
-        }
-      }
-    } else {
-      item.text = await readAsText(f);
-    }
+    if (f.size > 5 * 1024 * 1024) { toast('文件过大（超过 5MB）'); continue; }
+    const item = { name: f.name, type: f.type, size: f.size, base64: null, text: null };
+    if (f.type.startsWith('image/')) item.base64 = await readAsBase64(f);
+    else item.text = await readAsText(f);
     pendingFiles.push(item);
   }
-  renderThumbs();
-  updateGoBtn();
+  renderThumbs(); updateGoBtn();
 };
-
-function readAsBase64(file) {
-  return new Promise((res, rej) => {
-    const r = new FileReader();
-    r.onload = () => res(r.result);
-    r.onerror = rej;
-    r.readAsDataURL(file);
-  });
-}
-function readAsText(file) {
-  return new Promise((res) => {
-    const r = new FileReader();
-    r.onload = () => res(r.result);
-    r.onerror = () => res('[读取失败]');
-    r.readAsText(file);
-  });
-}
-
-function renderThumbs() {
-  thumbsEl.innerHTML = '';
-  pendingFiles.forEach((f, idx) => {
-    const div = document.createElement('div');
-    div.className = 'thumb';
-    if (f.base64) {
-      div.innerHTML = `<img src="${f.base64}"><button class="rm" onclick="removeFile(${idx})">×</button>`;
-    } else {
-      div.innerHTML = `<span>${esc(f.name.slice(0, 6))}</span><button class="rm" onclick="removeFile(${idx})">×</button>`;
-    }
+function readAsBase64(file){ return new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(r.result); r.onerror=rej; r.readAsDataURL(file); }); }
+function readAsText(file){ return new Promise((res)=>{ const r=new FileReader(); r.onload=()=>res(r.result); r.onerror=()=>res('[读取失败]'); r.readAsText(file); }); }
+function renderThumbs(){
+  thumbsEl.innerHTML='';
+  pendingFiles.forEach((f,idx)=>{
+    const div=document.createElement('div'); div.className='thumb';
+    if(f.base64) div.innerHTML=`<img src="${f.base64}"><button class="rm" onclick="removeFile(${idx})">×</button>`;
+    else div.innerHTML=`<span>${esc(f.name.slice(0,6))}</span><button class="rm" onclick="removeFile(${idx})">×</button>`;
     thumbsEl.appendChild(div);
   });
 }
-function removeFile(idx) {
-  pendingFiles.splice(idx, 1);
-  renderThumbs();
-  updateGoBtn();
-}
-function updateGoBtn() {
-  goBtn.disabled = (inputEl.value.trim().length === 0 && pendingFiles.length === 0);
-}
+function removeFile(idx){ pendingFiles.splice(idx,1); renderThumbs(); updateGoBtn(); }
+function updateGoBtn(){ goBtn.disabled = (inputEl.value.trim().length===0 && pendingFiles.length===0); }
+inputEl.addEventListener('input', function(){ this.style.height='auto'; this.style.height=Math.min(this.scrollHeight,150)+'px'; updateGoBtn(); });
 
-inputEl.addEventListener('input', function() {
-  this.style.height = 'auto';
-  this.style.height = Math.min(this.scrollHeight, 150) + 'px';
-  updateGoBtn();
-});
-
-function onGoClick() {
-  if (busy) {
-    const pendingText = inputEl.value.trim();
-    if (abortController) {
-      abortController.abort();
-      toast('已打断当前任务');
-    }
-    autoContinue = false;
-    busy = false;
-    if (pendingText || pendingFiles.length > 0) {
-      inputEl.value = pendingText;
-      setTimeout(() => { sendMsg(); }, 50);
-    } else {
-      resetUI();
-    }
-  } else {
-    sendMsg();
-  }
+function onGoClick(){
+  if(busy){
+    const pendingText=inputEl.value.trim();
+    if(abortController){ abortController.abort(); toast('已打断当前任务'); }
+    autoContinue=false; busy=false;
+    if(pendingText || pendingFiles.length>0){ inputEl.value=pendingText; setTimeout(()=>sendMsg(),50); }
+    else resetUI();
+  } else sendMsg();
 }
+function resetUI(){ busy=false; abortController=null; autoContinue=false; retryCount=0; updateGoBtn(); }
 
-function resetUI() {
-  busy = false;
-  abortController = null;
-  autoContinue = false;
-  retryCount = 0;
-  updateGoBtn();
-}
-
-function saveSessions() {
-  if(msgs.length) {
-    let cur = sessions.list.find(s => s.id === activeId);
-    if(cur) { cur.msgs = msgs; cur.time = Date.now(); }
-  }
-  try { mem.set('agnes_sessions', JSON.stringify(sessions)); } catch(e) {}
+function saveSessions(){
+  if(msgs.length){ let cur=sessions.list.find(s=>s.id===activeId); if(cur){ cur.msgs=msgs; cur.time=Date.now(); } }
+  try{ mem.set('agnes_sessions', JSON.stringify(sessions)); }catch(e){}
   renderSidebar();
 }
 
-function openSession(id) {
+function openSession(id){
   if(busy) return toast('请先停止当前生成');
-  saveSessions();
-  activeId = id;
-  let cur = sessions.list.find(s => s.id === id);
-  if(!cur) return;
-  msgs = cur.msgs || [];
-  
-  const feed = document.getElementById('feed');
-  feed.innerHTML = '';
-  
-  if(msgs.length === 0) {
-    welcome();
-  } else {
-    let html = '';
-    for(let i=0; i<msgs.length; i++) {
-      let m = msgs[i];
-      if(m.role === 'user') html += renderUserMsgHtml(m.content, i);
-      else if(m.role === 'assistant' && m.content) html += renderAIMsgHtml(m.content, i);
+  saveSessions(); activeId=id; let cur=sessions.list.find(s=>s.id===id); if(!cur) return;
+  msgs=cur.msgs||[];
+  const feed=document.getElementById('feed'); feed.innerHTML='';
+  if(msgs.length===0){ welcome(); }
+  else{
+    let html='';
+    for(let i=0;i<msgs.length;i++){
+      let m=msgs[i];
+      if(m.role==='user') html+=renderUserMsgHtml(m.content,i);
+      else if(m.role==='assistant'&&m.content) html+=renderAIMsgHtml(m.content,i);
     }
-    feed.innerHTML = html;
-    scrollBottom();
+    feed.innerHTML=html; scrollBottom();
   }
   closeDrawer();
 }
-
-function newSession(silent) {
+function newSession(silent){
   if(!silent && busy) return toast('请先停止当前生成');
-  if(msgs.length === 0) return;
-  
-  activeId = 'c' + Date.now();
-  sessions.list.unshift({ id: activeId, title: '新对话', time: Date.now(), msgs: [] });
-  msgs = [];
-  document.getElementById('feed').innerHTML = '';
-  welcome();
-  saveSessions();
-  closeDrawer();
+  if(msgs.length===0) return;
+  activeId='c'+Date.now();
+  sessions.list.unshift({id:activeId,title:'新对话',time:Date.now(),msgs:[]});
+  msgs=[]; document.getElementById('feed').innerHTML=''; welcome(); saveSessions(); closeDrawer();
 }
-
-function delSession(e, id) {
+function delSession(e,id){
   e.stopPropagation();
-  sessions.list = sessions.list.filter(s => s.id !== id);
-  if(activeId === id) { 
-    activeId = null; msgs = []; 
-    document.getElementById('feed').innerHTML=''; 
-    welcome(); 
-  }
-  saveSessions();
-  toast('已删除');
+  sessions.list=sessions.list.filter(s=>s.id!==id);
+  if(activeId===id){ activeId=null; msgs=[]; document.getElementById('feed').innerHTML=''; welcome(); }
+  saveSessions(); toast('已删除');
 }
 
-function welcome() {
-  const feed = document.getElementById('feed');
-  const h = new Date().getHours();
-  const hi = h<5?'夜深了':h<11?'早上好':h<14?'中午好':h<18?'下午好':'晚上好';
-  feed.innerHTML = `
+function welcome(){
+  const feed=document.getElementById('feed');
+  const h=new Date().getHours();
+  const hi=h<5?'夜深了':h<11?'早上好':h<14?'中午好':h<18?'下午好':'晚上好';
+  feed.innerHTML=`
     <div class="welcome">
       <h1>${hi}，今天想做点<em>什么</em>？</h1>
       <p>可以直接提问，也能联网查资料、写代码并运行，或者做一个马上能玩的网页小游戏。</p>
@@ -599,137 +362,74 @@ function welcome() {
     </div>
   `;
 }
-function quick(txt) { 
-  inputEl.value = txt; 
-  inputEl.dispatchEvent(new Event('input'));
-  inputEl.focus(); 
-}
+function quick(txt){ inputEl.value=txt; inputEl.dispatchEvent(new Event('input')); inputEl.focus(); }
 
-function renderUserMsgHtml(text, idx) {
-  return `<div class="msg-wrapper user" data-idx="${idx}">
-    <button class="recall-btn" onclick="recallMsg(${idx})">×</button>
-    <div class="msg-content"><div class="bubble">${esc(text)}</div></div>
-  </div>`;
+function renderUserMsgHtml(text,idx){
+  return `<div class="msg-wrapper user" data-idx="${idx}"><button class="recall-btn" onclick="recallMsg(${idx})">×</button><div class="msg-content"><div class="bubble">${esc(text)}</div></div></div>`;
 }
-function renderAIMsgHtml(text, idx) {
-  return `<div class="msg-wrapper assistant" data-idx="${idx}">
-    <button class="recall-btn" onclick="recallMsg(${idx})">×</button>
-    <div class="msg-content"><div class="msg-ai">${mdRender(text)}</div></div>
-  </div>`;
+function renderAIMsgHtml(text,idx){
+  return `<div class="msg-wrapper assistant" data-idx="${idx}"><button class="recall-btn" onclick="recallMsg(${idx})">×</button><div class="msg-content"><div class="msg-ai">${mdRender(text)}</div></div></div>`;
 }
+function addUser(text){ const idx=msgs.length; document.getElementById('feed').insertAdjacentHTML('beforeend', renderUserMsgHtml(text,idx)); scrollBottom(); }
+function addAI(text){ const idx=msgs.length; document.getElementById('feed').insertAdjacentHTML('beforeend', renderAIMsgHtml(text,idx)); scrollBottom(); return document.querySelector('.msg-wrapper.assistant:last-child .msg-ai'); }
 
-function addUser(text) {
-  const idx = msgs.length;
-  document.getElementById('feed').insertAdjacentHTML('beforeend', renderUserMsgHtml(text, idx));
-  scrollBottom();
-}
-function addAI(text) {
-  const idx = msgs.length;
-  document.getElementById('feed').insertAdjacentHTML('beforeend', renderAIMsgHtml(text, idx));
-  scrollBottom();
-  return document.querySelector('.msg-wrapper.assistant:last-child .msg-ai');
-}
-
-function recallMsg(idx) {
-  if (busy) return toast('生成中，请先打断');
-  if (idx < 0 || idx >= msgs.length) return;
-  
-  msgs.splice(idx, 1);
-  saveSessions();
-  
-  const feed = document.getElementById('feed');
-  let html = '';
-  for(let i=0; i<msgs.length; i++) {
-    let m = msgs[i];
-    if(m.role === 'user') html += renderUserMsgHtml(m.content, i);
-    else if(m.role === 'assistant' && m.content) html += renderAIMsgHtml(m.content, i);
+function recallMsg(idx){
+  if(busy) return toast('生成中，请先打断');
+  if(idx<0||idx>=msgs.length) return;
+  msgs.splice(idx,1); saveSessions();
+  const feed=document.getElementById('feed');
+  let html='';
+  for(let i=0;i<msgs.length;i++){
+    let m=msgs[i];
+    if(m.role==='user') html+=renderUserMsgHtml(m.content,i);
+    else if(m.role==='assistant'&&m.content) html+=renderAIMsgHtml(m.content,i);
   }
-  feed.innerHTML = html || '';
+  feed.innerHTML=html||'';
   if(!msgs.length) welcome();
-  scrollBottom();
-  toast('已撤回');
+  scrollBottom(); toast('已撤回');
 }
 
-function toast(msg) {
-  const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show');
-  setTimeout(() => t.classList.remove('show'), 2500);
-}
-function scrollBottom() { const log = document.getElementById('log'); log.scrollTop = log.scrollHeight; }
-function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2500); }
+function scrollBottom(){ const log=document.getElementById('log'); log.scrollTop=log.scrollHeight; }
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 
-function mdRender(src) {
+function mdRender(src){
   if(!src) return '';
-  let str = String(src);
-  if(str.length > 50000) {
-    return esc(str.slice(0, 50000)) + '<br><span style="color:var(--red);font-size:12px;">内容过长，已截断显示。</span>';
-  }
-  let parts = str.split(/(```[\s\S]*?```)/g);
-  let out = '';
-  for(let p of parts) {
-    if(p.startsWith('```')) {
-      let firstLineEnd = p.indexOf('\n');
-      let lang = p.slice(3, firstLineEnd).trim().toLowerCase();
-      let code = p.slice(firstLineEnd + 1, -3);
-      
-      let isTruncated = false;
-      let rawCodeForPreview = code; 
-      
-      if(code.length > 10000) {
-        code = code.slice(0, 8000);
-        isTruncated = true;
-      }
-      
-      let escapedCode = esc(code) + (isTruncated ? '\n\n... (代码过长已截断)' : '');
-      
-      if (lang === 'html' || code.trim().toLowerCase().startsWith('<!doctype html') || code.trim().toLowerCase().startsWith('<html')) {
-        let b64 = btoa(encodeURIComponent(rawCodeForPreview));
-        out += `<div class="cb">
-          <div class="cb-h">
-            <span>HTML</span>
-            <div class="cb-btns">
-              <button class="cb-btn preview" onclick="openPreview(decodeURIComponent(atob('${b64}')))">预览</button>
-              <button class="cb-btn" onclick="copyTxt(this)">复制</button>
-            </div>
-          </div>
-          <pre>${escapedCode}</pre>
-        </div>`;
+  let str=String(src);
+  if(str.length>50000) return esc(str.slice(0,50000))+'<br><span style="color:var(--red);font-size:12px;">内容过长，已截断显示。</span>';
+  let parts=str.split(/(```[\s\S]*?```)/g);
+  let out='';
+  for(let p of parts){
+    if(p.startsWith('```')){
+      let firstLineEnd=p.indexOf('\n');
+      let lang=p.slice(3,firstLineEnd).trim().toLowerCase();
+      let code=p.slice(firstLineEnd+1,-3);
+      let isTruncated=false;
+      let rawCodeForPreview=code;
+      if(code.length>10000){ code=code.slice(0,8000); isTruncated=true; }
+      let escapedCode=esc(code)+(isTruncated?'\n\n... (代码过长已截断)':'');
+      if(lang==='html'||code.trim().toLowerCase().startsWith('<!doctype html')||code.trim().toLowerCase().startsWith('<html')){
+        let b64=btoa(encodeURIComponent(rawCodeForPreview));
+        out+=`<div class="cb"><div class="cb-h"><span>HTML</span><div class="cb-btns"><button class="cb-btn preview" onclick="openPreview(decodeURIComponent(atob('${b64}')))">预览</button><button class="cb-btn" onclick="copyTxt(this)">复制</button></div></div><pre>${escapedCode}</pre></div>`;
       } else {
-        out += `<div class="cb">
-          <div class="cb-h">
-            <span>${esc(lang || 'CODE')}</span>
-            <div class="cb-btns">
-              <button class="cb-btn" onclick="copyTxt(this)">复制</button>
-            </div>
-          </div>
-          <pre>${escapedCode}</pre>
-        </div>`;
+        out+=`<div class="cb"><div class="cb-h"><span>${esc(lang||'CODE')}</span><div class="cb-btns"><button class="cb-btn" onclick="copyTxt(this)">复制</button></div></div><pre>${escapedCode}</pre></div>`;
       }
     } else {
-      let segs = p.split(/(!\[.*?\]\(.*?\))/g);
-      for(let s of segs) {
-        let m = s.match(/!\[.*?\]\((.*?)\)/);
-        if(m) {
-          let url = m[1];
-          let isVideo = url.match(/\.(mp4|webm|ogg)/i);
-          if(isVideo) {
-            out += `<div class="media-card"><div class="media-card-body" style="padding:0"><video src="${url}" controls></video></div><div class="media-card-actions"><a href="${url}" download="video.mp4" class="media-btn" onclick="dlWithProgress(event, this, '${url}', 'video.mp4')">下载视频<span class="dl-progress"></span></a></div></div>`;
-          } else {
-            out += `<div class="media-card"><div class="media-card-body" style="padding:0"><img src="${url}" onclick="window.open(this.src)"></div><div class="media-card-actions"><a href="${url}" download="image.png" class="media-btn" onclick="dlWithProgress(event, this, '${url}', 'image.png')">下载图片<span class="dl-progress"></span></a></div></div>`;
-          }
+      let segs=p.split(/(!\[.*?\]\(.*?\))/g);
+      for(let s of segs){
+        let m=s.match(/!\[.*?\]\((.*?)\)/);
+        if(m){
+          let url=m[1];
+          let isVideo=url.match(/\.(mp4|webm|ogg)/i);
+          if(isVideo) out+=`<div class="media-card"><div class="media-card-body" style="padding:0"><video src="${url}" controls></video></div><div class="media-card-actions"><a href="${url}" download="video.mp4" class="media-btn" onclick="dlWithProgress(event,this,'${url}','video.mp4')">下载视频<span class="dl-progress"></span></a></div></div>`;
+          else out+=`<div class="media-card"><div class="media-card-body" style="padding:0"><img src="${url}" onclick="window.open(this.src)"></div><div class="media-card-actions"><a href="${url}" download="image.png" class="media-btn" onclick="dlWithProgress(event,this,'${url}','image.png')">下载图片<span class="dl-progress"></span></a></div></div>`;
         } else {
-          let textHtml = esc(s)
-            .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-            .replace(/`(.*?)`/g, '<code class="ic">$1</code>')
-            .replace(/\n/g, '<br>');
-          if(textHtml.length < 20000) {
-            textHtml = textHtml.replace(/(?<!href="|src=")(https?:\/\/[^\s<>"]+?\.(?:png|jpe?g|gif|webp))/gi, function(match) {
-               return `<br><div class="media-card"><div class="media-card-body" style="padding:0"><img src="${match}" onclick="window.open(this.src)"></div><div class="media-card-actions"><a href="${match}" download="image.png" class="media-btn" onclick="dlWithProgress(event, this, '${match}', 'image.png')">下载图片<span class="dl-progress"></span></a></div></div><br>`;
-            });
-            textHtml = textHtml.replace(/(?<!href="|src=")(https?:\/\/[^\s<>"]+?\.(?:mp4|webm|ogg))/gi, function(match) {
-               return `<br><div class="media-card"><div class="media-card-body" style="padding:0"><video src="${match}" controls></video></div><div class="media-card-actions"><a href="${match}" download="video.mp4" class="media-btn" onclick="dlWithProgress(event, this, '${match}', 'video.mp4')">下载视频<span class="dl-progress"></span></a></div></div><br>`;
-            });
+          let textHtml=esc(s).replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>').replace(/`(.*?)`/g,'<code class="ic">$1</code>').replace(/\n/g,'<br>');
+          if(textHtml.length<20000){
+            textHtml=textHtml.replace(/(?<!href="|src=")(https?:\/\/[^\s<>"]+?\.(?:png|jpe?g|gif|webp))/gi,function(match){ return `<br><div class="media-card"><div class="media-card-body" style="padding:0"><img src="${match}" onclick="window.open(this.src)"></div><div class="media-card-actions"><a href="${match}" download="image.png" class="media-btn" onclick="dlWithProgress(event,this,'${match}','image.png')">下载图片<span class="dl-progress"></span></a></div></div><br>`; });
+            textHtml=textHtml.replace(/(?<!href="|src=")(https?:\/\/[^\s<>"]+?\.(?:mp4|webm|ogg))/gi,function(match){ return `<br><div class="media-card"><div class="media-card-body" style="padding:0"><video src="${match}" controls></video></div><div class="media-card-actions"><a href="${match}" download="video.mp4" class="media-btn" onclick="dlWithProgress(event,this,'${match}','video.mp4')">下载视频<span class="dl-progress"></span></a></div></div><br>`; });
           }
-          out += textHtml;
+          out+=textHtml;
         }
       }
     }
@@ -737,409 +437,329 @@ function mdRender(src) {
   return out;
 }
 
-// ===== 所有下载按钮旁的进度条逻辑 =====
-function dlWithProgress(e, btn, url, filename) {
+function dlWithProgress(e,btn,url,filename){
   e.preventDefault();
-  const bar = btn.querySelector('.dl-progress');
-  if (!bar) { window.open(url, '_blank'); return; }
-  btn.disabled = true;
-  bar.className = 'dl-progress running';
-  // 模拟下载读取进度
-  let p = 0;
-  const timer = setInterval(() => {
-    p += 12;
-    bar.style.width = Math.min(p, 100) + '%';
-    if (p >= 100) {
+  const bar=btn.querySelector('.dl-progress');
+  if(!bar){ window.open(url,'_blank'); return; }
+  btn.disabled=true; bar.className='dl-progress running';
+  let p=0;
+  const timer=setInterval(()=>{
+    p+=12; bar.style.width=Math.min(p,100)+'%';
+    if(p>=100){
       clearInterval(timer);
-      setTimeout(() => {
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = filename;
-        a.target = '_blank';
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        bar.className = 'dl-progress done';
-        btn.disabled = false;
-        toast('已开始下载');
-      }, 300);
+      setTimeout(()=>{
+        const a=document.createElement('a');
+        a.href=url; a.download=filename; a.target='_blank';
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        bar.className='dl-progress done'; btn.disabled=false; toast('已开始下载');
+      },300);
     }
-  }, 100);
+  },100);
 }
 
-function copyTxt(btn) {
-  let code = btn.closest('.cb').querySelector('pre').innerText;
-  const doFallback = () => {
-    const ta = document.createElement('textarea');
-    ta.value = code;
-    ta.style.position = 'fixed'; ta.style.opacity = '0';
+function copyTxt(btn){
+  let code=btn.closest('.cb').querySelector('pre').innerText;
+  const doFallback=()=>{
+    const ta=document.createElement('textarea'); ta.value=code; ta.style.position='fixed'; ta.style.opacity='0';
     document.body.appendChild(ta); ta.select();
-    try { document.execCommand('copy'); btn.innerText = '已复制'; setTimeout(()=>btn.innerText='复制', 1500); }
-    catch (e) { btn.innerText = '复制失败'; setTimeout(()=>btn.innerText='复制', 1500); }
+    try{ document.execCommand('copy'); btn.innerText='已复制'; setTimeout(()=>btn.innerText='复制',1500); }
+    catch(e){ btn.innerText='复制失败'; setTimeout(()=>btn.innerText='复制',1500); }
     document.body.removeChild(ta);
   };
-  if (navigator.clipboard && window.isSecureContext) {
-    navigator.clipboard.writeText(code).then(() => { btn.innerText = '已复制'; setTimeout(()=>btn.innerText='复制', 1500); }).catch(doFallback);
-  } else { doFallback(); }
+  if(navigator.clipboard&&window.isSecureContext){
+    navigator.clipboard.writeText(code).then(()=>{ btn.innerText='已复制'; setTimeout(()=>btn.innerText='复制',1500); }).catch(doFallback);
+  } else doFallback();
 }
 
 const TOOLS = [
-  { type: 'function', function: { name: 'search_web', description: '搜索互联网获取实时信息（新闻、天气、最新事件）。', parameters: { type: 'object', properties: { query: { type: 'string' } }, required: ['query'] } } },
-  { type: 'function', function: { name: 'generate_image', description: '生成图片。', parameters: { type: 'object', properties: { prompt: { type: 'string' } }, required: ['prompt'] } } },
-  { type: 'function', function: { name: 'generate_video', description: '生成视频。', parameters: { type: 'object', properties: { prompt: { type: 'string' } }, required: ['prompt'] } } },
-  { type: 'function', function: { name: 'create_ppt', description: '生成并下载PPT。', parameters: { type: 'object', properties: { filename: { type: 'string' }, slides: { type: 'array', items: { type: 'object', properties: { title: {type:'string'}, bullets: {type:'array', items:{type:'string'}}, imageUrl: {type:'string'} } } } }, required: ['filename', 'slides'] } } }
+  { type:'function', function:{ name:'search_web', description:'搜索互联网获取实时信息（新闻、天气、最新事件）。', parameters:{ type:'object', properties:{ query:{type:'string'} }, required:['query'] } } },
+  { type:'function', function:{ name:'generate_image', description:'生成图片。', parameters:{ type:'object', properties:{ prompt:{type:'string'} }, required:['prompt'] } } },
+  { type:'function', function:{ name:'generate_video', description:'生成视频。', parameters:{ type:'object', properties:{ prompt:{type:'string'} }, required:['prompt'] } } },
+  { type:'function', function:{ name:'create_ppt', description:'生成并下载PPT。', parameters:{ type:'object', properties:{ filename:{type:'string'}, slides:{type:'array', items:{type:'object', properties:{ title:{type:'string'}, bullets:{type:'array', items:{type:'string'}}, imageUrl:{type:'string'} } } } }, required:['filename','slides'] } } }
 ];
 
-function createMediaProgressCard(type) {
-  const feed = document.getElementById('feed');
-  let card = document.createElement('div');
-  card.className = 'media-card';
-  card.innerHTML = `
-    <div class="media-card-header"><div class="media-loader"></div><span id="media-status">正在生成${type === 'image' ? '图片' : '视频'}...</span></div>
-    <div class="media-card-body"><div class="media-progress-bar"><div class="media-progress-inner" id="media-progress" style="width: 10%"></div></div></div>
-  `;
+function createMediaProgressCard(type){
+  const feed=document.getElementById('feed');
+  let card=document.createElement('div'); card.className='media-card';
+  card.innerHTML=`<div class="media-card-header"><div class="media-loader"></div><span id="media-status">正在生成${type==='image'?'图片':'视频'}...</span></div><div class="media-card-body"><div class="media-progress-bar"><div class="media-progress-inner" id="media-progress" style="width:10%"></div></div></div>`;
   feed.appendChild(card); scrollBottom(); return card;
 }
 
-async function executeTool(name, args, signal) {
-  let mediaCard = null;
-  if(name === 'generate_image' || name === 'generate_video') {
-    mediaCard = createMediaProgressCard(name === 'generate_image' ? 'image' : 'video');
-  } else {
-    const feed = document.getElementById('feed');
-    let card = document.createElement('div');
-    card.className = 'tcard';
-    card.innerHTML = `<div class="tcard-h" onclick="this.parentNode.classList.toggle('open')"><span>调用工具: ${name}</span></div><div class="tcard-b"></div>`;
-    feed.appendChild(card); let body = card.querySelector('.tcard-b');
-    body.textContent = 'Args: ' + JSON.stringify(args, null, 2) + '\n\nProcessing...';
-    scrollBottom(); mediaCard = card;
+async function executeTool(name,args,signal){
+  let mediaCard=null;
+  if(name==='generate_image'||name==='generate_video'){ mediaCard=createMediaProgressCard(name==='generate_image'?'image':'video'); }
+  else{
+    const feed=document.getElementById('feed');
+    let card=document.createElement('div'); card.className='tcard';
+    card.innerHTML=`<div class="tcard-h" onclick="this.parentNode.classList.toggle('open')"><span>调用工具: ${name}</span></div><div class="tcard-b"></div>`;
+    feed.appendChild(card); let body=card.querySelector('.tcard-b');
+    body.textContent='Args: '+JSON.stringify(args,null,2)+'\n\nProcessing...'; scrollBottom(); mediaCard=card;
   }
-  try {
-    if (name === 'search_web') {
-      const resp = await fetch(`https://api.duckduckgo.com/?q=${encodeURIComponent(args.query)}&format=json&no_html=1`, { signal });
+  try{
+    if(name==='search_web'){
+      const resp=await fetch(`https://api.duckduckgo.com/?q=${encodeURIComponent(args.query)}&format=json&no_html=1`,{signal});
       if(!resp.ok) throw new Error('Search failed');
-      const data = await resp.json(); let results = [];
+      const data=await resp.json(); let results=[];
       if(data.AbstractText) results.push(data.AbstractText);
-      if(data.RelatedTopics && data.RelatedTopics.length > 0) data.RelatedTopics.slice(0, 4).forEach(t => { if(t.Text) results.push(t.Text); });
-      let resText = results.join('\n\n') || '未找到相关结果。';
-      mediaCard.querySelector('.tcard-b').textContent = `Success.\nResult:\n${resText}`;
+      if(data.RelatedTopics&&data.RelatedTopics.length>0) data.RelatedTopics.slice(0,4).forEach(t=>{ if(t.Text) results.push(t.Text); });
+      let resText=results.join('\n\n')||'未找到相关结果。';
+      mediaCard.querySelector('.tcard-b').textContent=`Success.\nResult:\n${resText}`;
       return `搜索结果：\n${resText}`;
     }
-    else if (name === 'generate_image') {
-      const resp = await fetch(`${API_BASE}/images/generations`, { method: 'POST', headers: { 'Authorization': 'Bearer ' + getApiKey(), 'Content-Type': 'application/json' }, body: JSON.stringify({ model: 'agnes-image-2.5-flash', prompt: args.prompt, size: '1K' }), signal });
-      const data = await resp.json(); if(!resp.ok) throw new Error(data.error?.message || 'Failed');
-      const url = data.data?.[0]?.url;
-      mediaCard.innerHTML = `
-        <div class="media-card-header" style="color:var(--green)">生成完毕</div>
-        <div class="media-card-body" style="padding:0"><img src="${url}" onclick="window.open(this.src)"></div>
-        <div class="media-card-actions"><a href="${url}" download="image.png" class="media-btn" onclick="dlWithProgress(event, this, '${url}', 'image.png')">下载图片<span class="dl-progress"></span></a></div>
-      `;
-      scrollBottom();
-      return `图片生成成功。请直接告诉用户图片已生成并显示在下方。使用 Markdown 显示：![图片](${url})`;
-    } 
-    else if (name === 'generate_video') {
-      const submitResp = await fetch(`${API_BASE}/videos`, { method: 'POST', headers: { 'Authorization': 'Bearer ' + getApiKey(), 'Content-Type': 'application/json' }, body: JSON.stringify({ model: 'agnes-video-2.5-flash', prompt: args.prompt, seconds: '5', mode: 'text', size: '720P', aspect_ratio: '16:9' }), signal });
-      const submitData = await submitResp.json(); if(!submitResp.ok) throw new Error(submitData.error?.message || 'Failed');
-      const videoId = submitData.video_id || submitData.id;
-      let videoUrl = null; let progress = 10;
-      for(let i=0; i<300; i++) {
-        await new Promise(r => setTimeout(r, 2000));
-        const poll = await fetch(`${API_ROOT}/agnesapi?video_id=${videoId}&model_name=agnes-video-2.5-flash`, { headers: { 'Authorization': 'Bearer ' + getApiKey() }, signal });
-        const pData = await poll.json();
-        progress = Math.min(progress + 5, 90);
-        mediaCard.querySelector('#media-progress').style.width = progress + '%';
-        mediaCard.querySelector('#media-status').textContent = `正在生成视频... (${(i+1)*2}s)`;
+    else if(name==='generate_image'){
+      const resp=await fetch(`${API_BASE}/images/generations`,{ method:'POST', headers:{'Authorization':'Bearer '+getApiKey(),'Content-Type':'application/json'}, body:JSON.stringify({ model:'agnes-image-2.5-flash', prompt:args.prompt, size:'1K' }), signal });
+      const data=await resp.json(); if(!resp.ok) throw new Error(data.error?.message||'Failed');
+      const url=data.data?.[0]?.url;
+      mediaCard.innerHTML=`<div class="media-card-header" style="color:var(--green)">生成完毕</div><div class="media-card-body" style="padding:0"><img src="${url}" onclick="window.open(this.src)"></div><div class="media-card-actions"><a href="${url}" download="image.png" class="media-btn" onclick="dlWithProgress(event,this,'${url}','image.png')">下载图片<span class="dl-progress"></span></a></div>`;
+      scrollBottom(); return `图片生成成功。请直接告诉用户图片已生成并显示在下方。使用 Markdown 显示：![图片](${url})`;
+    }
+    else if(name==='generate_video'){
+      const submitResp=await fetch(`${API_BASE}/videos`,{ method:'POST', headers:{'Authorization':'Bearer '+getApiKey(),'Content-Type':'application/json'}, body:JSON.stringify({ model:'agnes-video-2.5-flash', prompt:args.prompt, seconds:'5', mode:'text', size:'720P', aspect_ratio:'16:9' }), signal });
+      const submitData=await submitResp.json(); if(!submitResp.ok) throw new Error(submitData.error?.message||'Failed');
+      const videoId=submitData.video_id||submitData.id; let videoUrl=null; let progress=10;
+      for(let i=0;i<300;i++){
+        await new Promise(r=>setTimeout(r,2000));
+        const poll=await fetch(`${API_ROOT}/agnesapi?video_id=${videoId}&model_name=agnes-video-2.5-flash`,{ headers:{'Authorization':'Bearer '+getApiKey()}, signal });
+        const pData=await poll.json();
+        progress=Math.min(progress+5,90);
+        mediaCard.querySelector('#media-progress').style.width=progress+'%';
+        mediaCard.querySelector('#media-status').textContent=`正在生成视频... (${(i+1)*2}s)`;
         scrollBottom();
-        if(pData.status === 'completed') { videoUrl = pData.url; break; }
-        if(pData.status === 'failed') throw new Error('Failed');
+        if(pData.status==='completed'){ videoUrl=pData.url; break; }
+        if(pData.status==='failed') throw new Error('Failed');
       }
       if(!videoUrl) throw new Error('Timeout');
-      mediaCard.innerHTML = `
-        <div class="media-card-header" style="color:var(--green)">生成完毕</div>
-        <div class="media-card-body" style="padding:0"><video src="${videoUrl}" controls></video></div>
-        <div class="media-card-actions"><a href="${videoUrl}" download="video.mp4" class="media-btn" onclick="dlWithProgress(event, this, '${videoUrl}', 'video.mp4')">下载视频<span class="dl-progress"></span></a></div>
-      `;
-      scrollBottom();
-      return `视频生成成功。请直接告诉用户视频已生成并显示在下方。`;
+      mediaCard.innerHTML=`<div class="media-card-header" style="color:var(--green)">生成完毕</div><div class="media-card-body" style="padding:0"><video src="${videoUrl}" controls></video></div><div class="media-card-actions"><a href="${videoUrl}" download="video.mp4" class="media-btn" onclick="dlWithProgress(event,this,'${videoUrl}','video.mp4')">下载视频<span class="dl-progress"></span></a></div>`;
+      scrollBottom(); return `视频生成成功。请直接告诉用户视频已生成并显示在下方。`;
     }
-    else if (name === 'create_ppt') {
-      mediaCard.querySelector('.tcard-b').textContent = 'Building PPT...';
-      const pres = new PptxGenJS();
-      for (const s of args.slides) {
-        const slide = pres.addSlide();
-        slide.addText(s.title, { x: 0.5, y: 0.3, w: 9, h: 1, fontSize: 24, bold: true });
-        slide.addText((s.bullets || []).map(b => '• ' + b).join('\n'), { x: 0.5, y: 1.5, w: 9, h: 3.5, fontSize: 16 });
+    else if(name==='create_ppt'){
+      mediaCard.querySelector('.tcard-b').textContent='Building PPT...';
+      const pres=new PptxGenJS();
+      for(const s of args.slides){
+        const slide=pres.addSlide();
+        slide.addText(s.title,{x:0.5,y:0.3,w:9,h:1,fontSize:24,bold:true});
+        slide.addText((s.bullets||[]).map(b=>'• '+b).join('\n'),{x:0.5,y:1.5,w:9,h:3.5,fontSize:16});
       }
-      pres.writeFile({ fileName: args.filename || 'output.pptx' });
-      mediaCard.querySelector('.tcard-b').textContent = 'File downloaded.';
+      pres.writeFile({fileName:args.filename||'output.pptx'});
+      mediaCard.querySelector('.tcard-b').textContent='File downloaded.';
       return 'PPT 已生成并下载。';
     }
-  } catch(e) {
-    if (e.name === 'AbortError') throw e;
-    if(mediaCard && mediaCard.className === 'media-card') {
-      mediaCard.innerHTML = `<div class="media-card-header" style="color:var(--red)">生成失败</div><div class="media-card-body"><span style="font-size:13px;color:var(--red);text-align:center">${e.message}</span></div>`;
-    } else if (mediaCard) { mediaCard.querySelector('.tcard-b').textContent = 'Error: ' + e.message; }
-    return '执行失败: ' + e.message;
+  } catch(e){
+    if(e.name==='AbortError') throw e;
+    if(mediaCard&&mediaCard.className==='media-card'){
+      mediaCard.innerHTML=`<div class="media-card-header" style="color:var(--red)">生成失败</div><div class="media-card-body"><span style="font-size:13px;color:var(--red);text-align:center">${e.message}</span></div>`;
+    } else if(mediaCard){ mediaCard.querySelector('.tcard-b').textContent='Error: '+e.message; }
+    return '执行失败: '+e.message;
   }
 }
 
-async function sendMsg(isRetry = false) {
-  const text = isRetry ? '' : inputEl.value.trim();
-  if(!text && pendingFiles.length === 0 && !isRetry) return;
-  if(busy && !isRetry) return;
+async function sendMsg(isRetry=false){
+  const text=isRetry?'':inputEl.value.trim();
+  if(!text&&pendingFiles.length===0&&!isRetry) return;
+  if(busy&&!isRetry) return;
 
-  let userDisplay = text;
-  let fileContext = '';
-
-  if(!isRetry) {
-    if(!sessions.list.find(s => s.id === activeId)) {
-      activeId = 'c' + Date.now();
-      sessions.list.unshift({ id: activeId, title: (text || '文件').slice(0,15), time: Date.now(), msgs: [] });
+  let userDisplay=text; let fileContext='';
+  if(!isRetry){
+    if(!sessions.list.find(s=>s.id===activeId)){
+      activeId='c'+Date.now();
+      sessions.list.unshift({id:activeId,title:(text||'文件').slice(0,15),time:Date.now(),msgs:[]});
     }
-    busy = true;
-    abortController = new AbortController();
-    autoContinue = true;
-    retryCount = 0;
-    inputEl.value = '';
-    inputEl.style.height = 'auto';
-    inputEl.dispatchEvent(new Event('input'));
+    busy=true; abortController=new AbortController(); autoContinue=true; retryCount=0;
+    inputEl.value=''; inputEl.style.height='auto'; inputEl.dispatchEvent(new Event('input'));
     document.getElementById('feed').querySelector('.welcome')?.remove();
 
-    if (pendingFiles.length > 0) {
-      for (const f of pendingFiles) {
-        if (f.text) fileContext += `\n\n[用户上传了文件 ${f.name}]\n${f.text.slice(0, 6000)}\n[文件结束]\n`;
-        else if (f.base64) {
-          userDisplay = (userDisplay ? userDisplay + '\n' : '') + `[图片: ${f.name}]`;
-          if (f.ocrText) fileContext += `\n\n[OCR 识别文字 (${f.name})]\n${f.ocrText.slice(0, 3000)}\n`;
-        }
+    if(pendingFiles.length>0){
+      for(const f of pendingFiles){
+        if(f.text) fileContext+=`\n\n[用户上传了文件 ${f.name}]\n${f.text.slice(0,6000)}\n[文件结束]\n`;
+        else if(f.base64){ userDisplay=(userDisplay?userDisplay+'\n':'')+`[图片: ${f.name}]`; }
       }
     }
-    
-    let userContent;
-    let hasImage = pendingFiles.some(f => f.base64);
-    let combinedText = text;
-    if (fileContext) combinedText += fileContext;
+    let userContent; let hasImage=pendingFiles.some(f=>f.base64);
+    let combinedText=text; if(fileContext) combinedText+=fileContext;
+    if(hasImage){
+      userContent=[];
+      if(combinedText) userContent.push({type:'text',text:combinedText});
+      else userContent.push({type:'text',text:'请查看以下图片'});
+      pendingFiles.forEach(f=>{ if(f.base64) userContent.push({type:'image_url',image_url:{url:f.base64}}); });
+    } else userContent=combinedText||'（空消息）';
 
-    if (hasImage) {
-      userContent = [];
-      if(combinedText) userContent.push({ type: 'text', text: combinedText });
-      else userContent.push({ type: 'text', text: '请查看以下图片' });
-      pendingFiles.forEach(f => { if (f.base64) userContent.push({ type: 'image_url', image_url: { url: f.base64 } }); });
-    } else {
-      userContent = combinedText || '（空消息）';
-    }
-
-    let displayToUser = userDisplay || (hasImage ? '已发送图片' : '（空）');
-    if (fileContext && !hasImage && !text) displayToUser = `上传了文件: ${pendingFiles.map(f=>f.name).join(', ')}`;
-
+    let displayToUser=userDisplay||(hasImage?'已发送图片':'（空）');
+    if(fileContext&&!hasImage&&!text) displayToUser=`上传了文件: ${pendingFiles.map(f=>f.name).join(', ')}`;
     addUser(displayToUser);
-    let storageContent = userContent;
-    if(hasImage && JSON.stringify(userContent).length > 100000) storageContent = combinedText || '[图片已发送]';
-    msgs.push({ role: 'user', content: storageContent });
-    pendingFiles = [];
-    renderThumbs();
-    saveSessions();
+    let storageContent=userContent;
+    if(hasImage&&JSON.stringify(userContent).length>100000) storageContent=combinedText||'[图片已发送]';
+    msgs.push({role:'user',content:storageContent});
+    pendingFiles=[]; renderThumbs(); saveSessions();
   }
 
-  const signal = abortController.signal;
-  let aiEl;
-  if(isRetry) aiEl = document.querySelector('.msg-wrapper.assistant:last-child .msg-ai');
-  else aiEl = addAI('<span class="cursor-blink"></span>');
+  const signal=abortController.signal;
+  let aiEl=isRetry?document.querySelector('.msg-wrapper.assistant:last-child .msg-ai'):addAI('<span class="cursor-blink"></span>');
+  let fullText=''; let toolCalls=[];
 
-  let fullText = '';
-  let toolCalls = [];
+  try{
+    const requestMsgs=[SYS_PROMPT,...msgs];
+    if(isRetry) requestMsgs.push({role:'system',content:'（系统提示：刚才的输出因为网络原因意外中断了，请直接从断开的地方继续输出。）'});
 
-  try {
-    const requestMsgs = [SYS_PROMPT, ...msgs];
-    if(isRetry) requestMsgs.push({ role: 'system', content: '（系统提示：刚才的输出因为网络原因意外中断了，请直接从断开的地方继续输出。）' });
-
-    const resp = await fetch(`${API_BASE}/chat/completions`, {
-      method: 'POST',
-      headers: { 'Authorization': 'Bearer ' + getApiKey(), 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: document.getElementById('msel').value, messages: requestMsgs, tools: TOOLS, stream: true }),
+    const resp=await fetch(`${API_BASE}/chat/completions`,{
+      method:'POST',
+      headers:{'Authorization':'Bearer '+getApiKey(),'Content-Type':'application/json'},
+      body:JSON.stringify({ model:document.getElementById('msel').value, messages:requestMsgs, tools:TOOLS, stream:true }),
       signal
     });
-
     if(!resp.ok) throw new Error('Request failed');
 
-    const reader = resp.body.getReader();
-    const decoder = new TextDecoder();
-    let buffer = '';
-
-    while(true) {
-      const { done, value } = await reader.read();
-      if(done) break;
-      buffer += decoder.decode(value, { stream: true });
-      const lines = buffer.split('\n');
-      buffer = lines.pop() || '';
-
-      for(const line of lines) {
-        if(!line.trim() || !line.startsWith('data:')) continue;
-        const dataStr = line.slice(5).trim();
-        if(dataStr === '[DONE]') break;
-        try {
-          const json = JSON.parse(dataStr);
-          const delta = json.choices?.[0]?.delta;
-          if(delta?.content) {
-            fullText += delta.content;
-            let displayText = isRetry ? (msgs[msgs.length-1].content + fullText) : fullText;
-            aiEl.innerHTML = mdRender(displayText) + '<span class="cursor-blink"></span>';
+    const reader=resp.body.getReader(); const decoder=new TextDecoder(); let buffer='';
+    while(true){
+      const {done,value}=await reader.read(); if(done) break;
+      buffer+=decoder.decode(value,{stream:true});
+      const lines=buffer.split('\n'); buffer=lines.pop()||'';
+      for(const line of lines){
+        if(!line.trim()||!line.startsWith('data:')) continue;
+        const dataStr=line.slice(5).trim(); if(dataStr==='[DONE]') break;
+        try{
+          const json=JSON.parse(dataStr); const delta=json.choices?.[0]?.delta;
+          if(delta?.content){
+            fullText+=delta.content;
+            let displayText=isRetry?(msgs[msgs.length-1].content+fullText):fullText;
+            aiEl.innerHTML=mdRender(displayText)+'<span class="cursor-blink"></span>';
             scrollBottom();
           }
-          if(delta?.tool_calls) {
-            for(const tc of delta.tool_calls) {
-              if(!toolCalls[tc.index]) toolCalls[tc.index] = { id: tc.id, type: 'function', function: { name: tc.function?.name || '', arguments: '' } };
-              if(tc.function?.arguments) toolCalls[tc.index].function.arguments += tc.function.arguments;
+          if(delta?.tool_calls){
+            for(const tc of delta.tool_calls){
+              if(!toolCalls[tc.index]) toolCalls[tc.index]={id:tc.id,type:'function',function:{name:tc.function?.name||'',arguments:''}};
+              if(tc.function?.arguments) toolCalls[tc.index].function.arguments+=tc.function.arguments;
             }
           }
-        } catch(e) { console.warn('跳过损坏的数据块'); }
+        } catch(e){ console.warn('跳过损坏的数据块'); }
       }
     }
-    
-    let finalContent = fullText;
-    if(isRetry) { finalContent = msgs[msgs.length-1].content + fullText; msgs.pop(); }
-    aiEl.innerHTML = mdRender(finalContent) || '...';
-    autoContinue = false;
+    let finalContent=fullText;
+    if(isRetry){ finalContent=msgs[msgs.length-1].content+fullText; msgs.pop(); }
+    aiEl.innerHTML=mdRender(finalContent)||'...';
+    autoContinue=false;
 
-    if(toolCalls.length > 0) {
-      msgs.push({ role: 'assistant', content: finalContent || null, tool_calls: toolCalls });
-      for(const tc of toolCalls) {
-        let args = {}; try { args = JSON.parse(tc.function.arguments); } catch(e){}
-        const result = await executeTool(tc.function.name, args, signal);
-        msgs.push({ role: 'tool', tool_call_id: tc.id, content: result });
+    if(toolCalls.length>0){
+      msgs.push({role:'assistant',content:finalContent||null,tool_calls:toolCalls});
+      for(const tc of toolCalls){
+        let args={}; try{ args=JSON.parse(tc.function.arguments); }catch(e){}
+        const result=await executeTool(tc.function.name,args,signal);
+        msgs.push({role:'tool',tool_call_id:tc.id,content:result});
       }
       saveSessions(); resetUI(); sendMsgWithHistory(); return;
+    } else { msgs.push({role:'assistant',content:finalContent}); saveSessions(); }
+  } catch(e){
+    if(e.name==='AbortError'){
+      let displayText=fullText; if(isRetry) displayText=msgs[msgs.length-1].content+fullText;
+      displayText+='\n\n*[已手动打断]*';
+      aiEl.innerHTML=mdRender(displayText);
+      if(!isRetry) msgs.push({role:'assistant',content:displayText}); else msgs[msgs.length-1].content=displayText;
+      saveSessions(); autoContinue=false; resetUI();
     } else {
-      msgs.push({ role: 'assistant', content: finalContent });
-      saveSessions();
-    }
-  } catch(e) {
-    if (e.name === 'AbortError') {
-      let displayText = fullText;
-      if(isRetry) displayText = msgs[msgs.length-1].content + fullText;
-      displayText += '\n\n*[已手动打断]*';
-      aiEl.innerHTML = mdRender(displayText);
-      if(!isRetry) msgs.push({ role: 'assistant', content: displayText });
-      else msgs[msgs.length-1].content = displayText;
-      saveSessions(); autoContinue = false; resetUI();
-    } else {
-      if(autoContinue && retryCount < 5) {
+      if(autoContinue&&retryCount<5){
         retryCount++;
-        let partialText = fullText;
-        if(isRetry) partialText = msgs[msgs.length-1].content + fullText;
-        if(!isRetry) msgs.push({ role: 'assistant', content: partialText });
-        else msgs[msgs.length-1].content = partialText;
+        let partialText=fullText; if(isRetry) partialText=msgs[msgs.length-1].content+fullText;
+        if(!isRetry) msgs.push({role:'assistant',content:partialText}); else msgs[msgs.length-1].content=partialText;
         saveSessions();
-        aiEl.innerHTML = mdRender(partialText) + '<br><span style="color:var(--dim);font-size:12px;">网络波动，正在自动重试 ('+retryCount+'/5)...</span>';
+        aiEl.innerHTML=mdRender(partialText)+'<br><span style="color:var(--dim);font-size:12px;">网络波动，正在自动重试 ('+retryCount+'/5)...</span>';
         scrollBottom();
-        setTimeout(() => { if(busy && autoContinue) sendMsg(true); }, 1500);
+        setTimeout(()=>{ if(busy&&autoContinue) sendMsg(true); },1500);
         return;
       } else {
-        aiEl.innerHTML += `<br><span style="color:var(--red)">Error: 网络中断，重试已达上限</span>`;
-        autoContinue = false; resetUI();
+        aiEl.innerHTML+='<br><span style="color:var(--red)">Error: 网络中断，重试已达上限</span>';
+        autoContinue=false; resetUI();
       }
     }
-  } finally {
-    if (!autoContinue) resetUI();
-  }
+  } finally { if(!autoContinue) resetUI(); }
 }
 
-async function sendMsgWithHistory() {
+async function sendMsgWithHistory(){
   if(!busy) return;
-  const aiEl = addAI('<span class="cursor-blink"></span>');
-  let fullText = ''; let toolCalls = [];
-  const signal = abortController.signal;
+  const aiEl=addAI('<span class="cursor-blink"></span>');
+  let fullText=''; let toolCalls=[];
+  const signal=abortController.signal;
 
-  try {
-    const requestMsgs = [SYS_PROMPT, ...msgs];
-    const resp = await fetch(`${API_BASE}/chat/completions`, {
-      method: 'POST', headers: { 'Authorization': 'Bearer ' + getApiKey(), 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: document.getElementById('msel').value, messages: requestMsgs, tools: TOOLS, stream: true }), signal
+  try{
+    const requestMsgs=[SYS_PROMPT,...msgs];
+    const resp=await fetch(`${API_BASE}/chat/completions`,{
+      method:'POST', headers:{'Authorization':'Bearer '+getApiKey(),'Content-Type':'application/json'},
+      body:JSON.stringify({model:document.getElementById('msel').value,messages:requestMsgs,tools:TOOLS,stream:true}), signal
     });
-    const reader = resp.body.getReader(); const decoder = new TextDecoder(); let buffer = '';
-    while(true) {
-      const { done, value } = await reader.read(); if(done) break;
-      buffer += decoder.decode(value, { stream: true });
-      const lines = buffer.split('\n'); buffer = lines.pop() || '';
-      for(const line of lines) {
-        if(!line.trim() || !line.startsWith('data:')) continue;
-        const dataStr = line.slice(5).trim(); if(dataStr === '[DONE]') break;
-        try {
-          const json = JSON.parse(dataStr); const delta = json.choices?.[0]?.delta;
-          if(delta?.content) { fullText += delta.content; aiEl.innerHTML = mdRender(fullText) + '<span class="cursor-blink"></span>'; scrollBottom(); }
-          if(delta?.tool_calls) { for(const tc of delta.tool_calls) { if(!toolCalls[tc.index]) toolCalls[tc.index] = { id: tc.id, type: 'function', function: { name: tc.function?.name || '', arguments: '' } }; if(tc.function?.arguments) toolCalls[tc.index].function.arguments += tc.function.arguments; } }
-        } catch(e) {}
+    const reader=resp.body.getReader(); const decoder=new TextDecoder(); let buffer='';
+    while(true){
+      const {done,value}=await reader.read(); if(done) break;
+      buffer+=decoder.decode(value,{stream:true});
+      const lines=buffer.split('\n'); buffer=lines.pop()||'';
+      for(const line of lines){
+        if(!line.trim()||!line.startsWith('data:')) continue;
+        const dataStr=line.slice(5).trim(); if(dataStr==='[DONE]') break;
+        try{
+          const json=JSON.parse(dataStr); const delta=json.choices?.[0]?.delta;
+          if(delta?.content){ fullText+=delta.content; aiEl.innerHTML=mdRender(fullText)+'<span class="cursor-blink"></span>'; scrollBottom(); }
+          if(delta?.tool_calls){ for(const tc of delta.tool_calls){ if(!toolCalls[tc.index]) toolCalls[tc.index]={id:tc.id,type:'function',function:{name:tc.function?.name||'',arguments:''}}; if(tc.function?.arguments) toolCalls[tc.index].function.arguments+=tc.function.arguments; } }
+        } catch(e){}
       }
     }
-    aiEl.innerHTML = mdRender(fullText) || '...';
-    autoContinue = false;
-    if(toolCalls.length > 0) {
-      msgs.push({ role: 'assistant', content: fullText || null, tool_calls: toolCalls });
-      for(const tc of toolCalls) { let args = {}; try { args = JSON.parse(tc.function.arguments); } catch(e){} const result = await executeTool(tc.function.name, args, signal); msgs.push({ role: 'tool', tool_call_id: tc.id, content: result }); }
+    aiEl.innerHTML=mdRender(fullText)||'...';
+    autoContinue=false;
+    if(toolCalls.length>0){
+      msgs.push({role:'assistant',content:fullText||null,tool_calls:toolCalls});
+      for(const tc of toolCalls){ let args={}; try{ args=JSON.parse(tc.function.arguments); }catch(e){} const result=await executeTool(tc.function.name,args,signal); msgs.push({role:'tool',tool_call_id:tc.id,content:result}); }
       saveSessions(); await sendMsgWithHistory();
-    } else { msgs.push({ role: 'assistant', content: fullText }); saveSessions(); }
-  } catch(e) {
-    if (e.name === 'AbortError') { fullText += '\n\n*[已手动打断]*'; aiEl.innerHTML = mdRender(fullText); msgs.push({ role: 'assistant', content: fullText }); saveSessions(); }
-    else { aiEl.innerHTML += `<br><span style="color:var(--red)">Error: 网络中断</span>`; }
+    } else { msgs.push({role:'assistant',content:fullText}); saveSessions(); }
+  } catch(e){
+    if(e.name==='AbortError'){ fullText+='\n\n*[已手动打断]*'; aiEl.innerHTML=mdRender(fullText); msgs.push({role:'assistant',content:fullText}); saveSessions(); }
+    else aiEl.innerHTML+='<br><span style="color:var(--red)">Error: 网络中断</span>';
   } finally { resetUI(); }
 }
 
-function openDrawer() { document.getElementById('menu').classList.add('open'); document.getElementById('overlay').classList.add('open'); renderSidebar(); }
-function closeDrawer() { document.getElementById('menu').classList.remove('open'); document.getElementById('overlay').classList.remove('open'); }
-document.getElementById('logo').onclick = openDrawer;
-document.getElementById('overlay').onclick = closeDrawer;
-document.getElementById('newTop').onclick = () => { newSession(); };
-document.getElementById('newChat').onclick = () => { newSession(); };
-document.getElementById('themeBtn').onclick = () => { document.documentElement.classList.toggle('dark'); mem.set('agnes_theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light'); };
-if(mem.get('agnes_theme') === 'dark') document.documentElement.classList.add('dark');
+function openDrawer(){ document.getElementById('menu').classList.add('open'); document.getElementById('overlay').classList.add('open'); renderSidebar(); }
+function closeDrawer(){ document.getElementById('menu').classList.remove('open'); document.getElementById('overlay').classList.remove('open'); }
+document.getElementById('logo').onclick=openDrawer;
+document.getElementById('overlay').onclick=closeDrawer;
+document.getElementById('newTop').onclick=()=>newSession();
+document.getElementById('newChat').onclick=()=>newSession();
+document.getElementById('themeBtn').onclick=()=>{ document.documentElement.classList.toggle('dark'); mem.set('agnes_theme',document.documentElement.classList.contains('dark')?'dark':'light'); };
+if(mem.get('agnes_theme')==='dark') document.documentElement.classList.add('dark');
 
-function renderSidebar() {
-  const list = document.getElementById('chatList');
-  list.innerHTML = sessions.list.map(s => `
-    <div class="chat-item ${s.id===activeId?'on':''}" onclick="openSession('${s.id}')">
-      <div class="ci-title">${esc(s.title)}</div>
-      <button class="ci-del" onclick="delSession(event, '${s.id}')">×</button>
-    </div>
-  `).join('');
+function renderSidebar(){
+  const list=document.getElementById('chatList');
+  list.innerHTML=sessions.list.map(s=>`<div class="chat-item ${s.id===activeId?'on':''}" onclick="openSession('${s.id}')"><div class="ci-title">${esc(s.title)}</div><button class="ci-del" onclick="delSession(event, '${s.id}')">×</button></div>`).join('');
 }
 
-document.getElementById('in').addEventListener('keydown', e => { if(e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); onGoClick(); } });
+document.getElementById('in').addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); onGoClick(); } });
 
-function getApiKey() { return mem.get('agnes_key') || API_KEY_DEFAULT; }
-function openApi() { document.getElementById('mask').classList.add('open'); document.getElementById('apiModal').classList.add('open'); document.getElementById('k').value = getApiKey(); }
-function closeApi() { document.getElementById('mask').classList.remove('open'); document.getElementById('apiModal').classList.remove('open'); }
-function saveApi() { mem.set('agnes_key', document.getElementById('k').value.trim()); closeApi(); toast('Saved.'); }
-document.getElementById('apiBtn').onclick = openApi;
-document.getElementById('mask').onclick = closeApi;
+function getApiKey(){ return mem.get('agnes_key')||API_KEY_DEFAULT; }
+function openApi(){ document.getElementById('mask').classList.add('open'); document.getElementById('apiModal').classList.add('open'); document.getElementById('k').value=getApiKey(); }
+function closeApi(){ document.getElementById('mask').classList.remove('open'); document.getElementById('apiModal').classList.remove('open'); }
+function saveApi(){ mem.set('agnes_key',document.getElementById('k').value.trim()); closeApi(); toast('Saved.'); }
+document.getElementById('apiBtn').onclick=openApi;
+document.getElementById('mask').onclick=closeApi;
 
-document.getElementById('wipe').onclick = () => {
-  sessions = {list:[], active:null}; msgs = []; activeId = null;
-  mem.set('agnes_sessions', JSON.stringify(sessions));
-  document.getElementById('feed').innerHTML = ''; welcome(); closeDrawer(); toast('Cleared.');
+document.getElementById('wipe').onclick=()=>{
+  sessions={list:[],active:null}; msgs=[]; activeId=null;
+  mem.set('agnes_sessions',JSON.stringify(sessions));
+  document.getElementById('feed').innerHTML=''; welcome(); closeDrawer(); toast('Cleared.');
 };
 
-document.getElementById('exportPPT').onclick = () => {
+document.getElementById('exportPPT').onclick=()=>{
   if(!msgs.length) return toast('No content.');
-  const pres = new PptxGenJS();
-  let cover = pres.addSlide();
-  cover.addText('OUTPUT RECORD', { x: 1, y: 2, w: 8, h: 1.5, fontSize: 36, align: 'center', fontFace: 'Arial' });
-  msgs.forEach(m => {
-    if(m.role === 'tool') return;
-    let s = pres.addSlide(); let role = m.role === 'user' ? 'USER' : 'AGENT';
-    s.addText(role, { x: 0.5, y: 0.5, w: 9, fontSize: 16, color: '888888', fontFace: 'Arial' });
-    let content = String(m.content || '');
-    s.addText(content.slice(0, 1000), { x: 0.5, y: 1.2, w: 9, h: 4, fontSize: 14 });
+  const pres=new PptxGenJS();
+  let cover=pres.addSlide();
+  cover.addText('OUTPUT RECORD',{x:1,y:2,w:8,h:1.5,fontSize:36,align:'center',fontFace:'Arial'});
+  msgs.forEach(m=>{
+    if(m.role==='tool') return;
+    let s=pres.addSlide(); let role=m.role==='user'?'USER':'AGENT';
+    s.addText(role,{x:0.5,y:0.5,w:9,fontSize:16,color:'888888',fontFace:'Arial'});
+    let content=String(m.content||'');
+    s.addText(content.slice(0,1000),{x:0.5,y:1.2,w:9,h:4,fontSize:14});
   });
-  pres.writeFile({ fileName: 'output.pptx' });
+  pres.writeFile({fileName:'output.pptx'});
   toast('Downloading...');
 };
 
 welcome();
-updateOcrUI();
-if(!ocrInstalled && !mem.get('ocr_banner_hidden')) {
-  setTimeout(showBanner, 800);
-}
-if(sessions.list.length > 0) { openSession(sessions.list[0].id); } else { newSession(true); }
+applyGlassMode(mem.get('glass_mode')||'css', true);
+if(sessions.list.length>0) openSession(sessions.list[0].id); else newSession(true);
 </script>
 </body>
 </html>
