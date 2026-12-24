@@ -1,16 +1,24 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html>
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>sth书架</title>
-  <link rel="stylesheet" href="css/style.css">
+<meta charset="utf-8">
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;   /* 防止出现双滚动条 */
+  }
+  iframe {
+    display: block;     /* 去掉 inline 元素底部间隙 */
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+</style>
 </head>
-<body data-page="shelf">
-  <header class="topbar">
-    <h1>sth书架</h1>
-  </header>
-  <main id="shelf" class="shelf"></main>
-  <script src="js/shelf.js"></script>
+<body>
+  <iframe src="http://m.webcats.cn/bx/140705/90989/"></iframe>
 </body>
 </html>
